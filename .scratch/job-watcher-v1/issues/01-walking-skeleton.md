@@ -17,3 +17,13 @@ This ticket also sets the patterns every later ticket follows: Watcher core's si
 - [ ] AGENTS.md notes how to run tests and the capture script
 
 Spec: `.scratch/job-watcher-v1/spec.md`
+
+## Comments
+
+**2026-11-08, agent:** The code is written but has never been compiled: neither of the agent's shells has Swift. Watcher core (`WatcherCore/`) is a Swift package with Swift Testing tests that go through `Watcher` with a fake transport, clock and store. The app shell is in `App/`. `scripts/check.sh` passes its text check here. The owner's next steps:
+
+1. Run `scripts/capture-fixtures.sh` (saves `greenhouse-canonical.json`).
+2. Run `scripts/check.sh` (or Product > Test in Xcode) and say "done"; the agent reads `.logs/`.
+3. Build and run in Xcode and work through the checklist above. If no notification appears, set a Personal Team under Signing & Capabilities and record which signing worked in ADR 0001.
+
+For now `MemoryStore` keeps state only until the app quits; ticket 02 adds SwiftData. Ticket 02 also replaces the walking skeleton's notification rule ("always one notification") with the new-Match rules.

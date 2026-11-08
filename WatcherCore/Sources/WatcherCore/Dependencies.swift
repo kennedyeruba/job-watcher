@@ -1,0 +1,57 @@
+import Foundation
+
+// The three dependencies the app shell injects into Watcher core. Tests inject fakes.
+
+// MARK: HTTP transport
+
+public struct HTTPRequest: Sendable, Hashable {
+    public var url: URL
+
+    public init(url: URL) {
+        self.url = url
+    }
+}
+
+public struct HTTPResponse: Sendable, Hashable {
+    public var status: Int
+    public var body: Data
+
+    public init(status: Int, body: Data) {
+        self.status = status
+        self.body = body
+    }
+
+    var isSuccess: Bool { (200..<300).contains(status) }
+}
+
+/// Sends one request and returns the status and body. Throws only when no response arrives.
+public protocol HTTPTransport: Sendable {
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse
+}
+
+// MARK: Clock
+
+public protocol WallClock: Sendable {
+    func now() -> Date
+}
+
+public struct SystemClock: WallClock {
+    public init() {}
+    public func now() -> Date { Date() }
+}
+
+// MARK: Store
+
+/// Everything Watcher core keeps between launches.
+public struct WatcherState: Codable, Sendable, Equatable {
+    public var lastCheckFinished: Date?
+
+    public init(lastCheckFinished: Date? = nil) {
+        self.lastCheckFinished = lastCheckFinished
+    }
+}
+
+public protocol WatcherStore: Sendable {
+    func load() async throws -> WatcherState
+    func save(_ state: WatcherState) async throws
+}

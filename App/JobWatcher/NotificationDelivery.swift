@@ -1,0 +1,64 @@
+import AppKit
+import UserNotifications
+import WatcherCore
+
+/// Delivers the notifications Watcher core asks for and opens what they point at when clicked.
+final class NotificationDelivery: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    static let shared = NotificationDelivery()
+
+    private static let postingURLKey = "postingURL"
+
+    func becomeDelegate() {
+        UNUserNotificationCenter.current().delegate = self
+    }
+
+    func requestPermission() async {
+        do {
+            let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            AppLog.info("Notification permission granted: \(granted)")
+        } catch {
+            AppLog.error("Notification permission request failed: \(error.localizedDescription)")
+        }
+    }
+
+    func deliver(_ notification: CheckNotification) async {
+        let content = UNMutableNotificationContent()
+        content.title = notification.title
+        content.body = notification.body
+        content.sound = .default
+        if case .posting(let url) = notification.opens {
+            content.userInfo = [Self.postingURLKey: url.absoluteString]
+        }
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        do {
+            try await UNUserNotificationCenter.current().add(request)
+            AppLog.info("Notification delivered: \(notification.title)")
+        } catch {
+            AppLog.error("Notification failed: \(error.localizedDescription)")
+        }
+    }
+
+    // Show banners even while the menu is open (the app counts as frontmost then).
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse
+    ) async {
+        let url = (response.notification.request.content.userInfo[Self.postingURLKey] as? String).flatMap { URL(string: $0) }
+        AppLog.info("Notification clicked, opening \(url?.absoluteString ?? "the list")")
+        await MainActor.run {
+            if let url {
+                _ = NSWorkspace.shared.open(url)
+            } else {
+                // The summary's list is the menu-bar window; ticket 10 opens it directly.
+                NSApp.activate()
+            }
+        }
+    }
+}
