@@ -8,6 +8,11 @@ public actor Watcher {
     private let sources: [Source] = [.canonicalGreenhouse]
     private let roleFilter: RoleFilter = .default
 
+    /// Operations that load, change and save the state run one at a time; otherwise their
+    /// awaits would let one overwrite another's save.
+    private var isBusy = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
     public init(transport: any HTTPTransport, clock: any WallClock, store: any WatcherStore) {
         self.transport = transport
         self.clock = clock
@@ -18,6 +23,8 @@ public actor Watcher {
     /// notifications to send. A Source that can't be read is reported in the result, keeps its
     /// Postings as they were and doesn't stop the others; only a store failure throws.
     public func checkNow() async throws -> CheckResult {
+        await beginExclusive()
+        defer { endExclusive() }
         var reads: [(source: Source, postings: [Posting])] = []
         var failures: [SourceReadFailure] = []
         for source in sources {
@@ -34,8 +41,9 @@ public actor Watcher {
         var newMatches: [Match] = []
         var sourcesWithNewMatches: [String] = []
         for read in reads {
-            let found = state.record(read.postings, from: read.source, at: now)
-                .filter { roleFilter.accepts(title: $0.posting.title) }
+            let newPostings = state.record(read.postings, from: read.source, at: now)
+            let found = newPostings
+                .filter { state.isMatch($0.posting, roleFilter: roleFilter) }
                 .map(Match.init)
             if !found.isEmpty {
                 newMatches += found
@@ -56,12 +64,41 @@ public actor Watcher {
 
     /// Every remembered Match, open or closed, newest first.
     public func matches() async throws -> [Match] {
-        try await store.load().matches(passing: roleFilter)
+        try await store.load().matches(roleFilter: roleFilter)
+    }
+
+    public func locationFilter() async throws -> LocationFilter {
+        try await store.load().locationFilter
+    }
+
+    /// Changes the Location Filter; `matches()` reflects it straight away.
+    public func setLocationFilter(_ filter: LocationFilter) async throws {
+        await beginExclusive()
+        defer { endExclusive() }
+        var state = try await store.load()
+        state.locationFilter = filter
+        try await store.save(state)
     }
 
     /// When the most recent Check finished, if one ever has.
     public func lastCheckFinished() async throws -> Date? {
         try await store.load().lastCheckFinished
+    }
+
+    private func beginExclusive() async {
+        guard isBusy else {
+            isBusy = true
+            return
+        }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    private func endExclusive() {
+        if waiting.isEmpty {
+            isBusy = false
+        } else {
+            waiting.removeFirst().resume()
+        }
     }
 
     private func read(_ source: Source) async -> Result<[Posting], SourceReadFailure> {

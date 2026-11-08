@@ -4,8 +4,17 @@ import WatcherCore
 
 struct MenuContent: View {
     let model: AppModel
+    @State private var showingSettings = false
 
     var body: some View {
+        if showingSettings {
+            LocationSettingsView(model: model) { showingSettings = false }
+        } else {
+            list
+        }
+    }
+
+    private var list: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Job Watcher").font(.headline)
@@ -17,6 +26,13 @@ struct MenuContent: View {
                     Task { await model.checkNow() }
                 }
                 .disabled(model.isChecking)
+                Button {
+                    showingSettings = true
+                } label: {
+                    Image(systemName: "gearshape")
+                }
+                .buttonStyle(.borderless)
+                .help("Settings")
             }
 
             if let finished = model.lastCheckFinished {

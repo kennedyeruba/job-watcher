@@ -16,3 +16,5 @@ Spec: `.scratch/job-watcher-v1/spec.md`
 ## Comments
 
 **2026-11-08, agent (from ticket 02's review):** `Watcher.checkNow()` is an actor method, but it awaits between `store.load()` and `store.save()`, so two overlapping Checks (a Daily Check firing during Check Now) could both treat the same Postings as new and notify twice, or one could overwrite the other's save. Today only the disabled Check Now button prevents overlap. Serialize Checks inside Watcher core when adding the Daily Check.
+
+**2026-11-08, agent (from ticket 03):** Done there: `Watcher` now runs `checkNow()` and `setLocationFilter(_:)` one at a time, so overlapping Checks can no longer overwrite each other. Anything new that loads and saves state should use the same `beginExclusive()`/`endExclusive()`.

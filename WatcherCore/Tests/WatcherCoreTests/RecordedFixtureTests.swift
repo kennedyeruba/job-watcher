@@ -19,8 +19,10 @@ struct RecordedFixtureTests {
 
         #expect(result.sourcesNotRead.isEmpty)
         #expect(result.notifications.isEmpty, "the first Check is the Baseline")
-        #expect(matches.count == 108)
-        #expect(Set(matches.map(\.posting.postingID)).count == 108)
+        // 108 roles pass the Role Filter; the default Location Filter keeps the 87 open to EMEA,
+        // Africa, Ghana or worldwide.
+        #expect(matches.count == 87)
+        #expect(Set(matches.map(\.posting.postingID)).count == 87)
         #expect(matches.allSatisfy { $0.isRead })
 
         let alliances = try #require(matches.first { $0.posting.postingID == "3433732" })
@@ -33,5 +35,12 @@ struct RecordedFixtureTests {
         #expect(!matchedIDs.contains("6448444"), "Associate Linux Support Engineer: excluded by 'support engineer'")
         #expect(!matchedIDs.contains("5569916"), "Accountant: no include term")
         #expect(!matchedIDs.contains("5798264"), "Business Services Team Manager: excluded by 'manager'")
+        #expect(!matchedIDs.contains("4647417"), "Software Developer (Backend SaaS): Home Based - Americas only")
+        #expect(!matchedIDs.contains("6994398"), "Embedded Linux Field Engineer: Home Based - APAC only")
+        #expect(matchedIDs.contains("2969042"), "Distributed Systems Testing Software Engineer: Americas; EMEA")
+
+        try await harness.watcher.setLocationFilter(
+            LocationFilter(option: .anywhere, homeRegion: .default, countsNoStatedLocation: true))
+        #expect(try await harness.watcher.matches().count == 108)
     }
 }

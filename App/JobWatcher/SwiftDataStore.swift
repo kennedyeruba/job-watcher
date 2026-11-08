@@ -21,7 +21,9 @@ actor SwiftDataStore: WatcherStore {
         return WatcherState(
             lastCheckFinished: watcher?.lastCheckFinished,
             baselinedSources: Set((watcher?.baselinedSourceIDs ?? []).map { SourceID(rawValue: $0) }),
-            postings: postings.map(\.record)
+            postings: postings.map(\.record),
+            locationFilter: watcher?.locationFilterJSON
+                .flatMap { try? JSONDecoder().decode(LocationFilter.self, from: $0) } ?? .default
         )
     }
 
@@ -42,11 +44,17 @@ actor SwiftDataStore: WatcherStore {
         }
 
         let baselined = updated.baselinedSources.map(\.rawValue).sorted()
+        let locationFilterJSON = try JSONEncoder().encode(updated.locationFilter)
         if let watcher = try modelContext.fetch(FetchDescriptor<StoredWatcherState>()).first {
             watcher.lastCheckFinished = updated.lastCheckFinished
             watcher.baselinedSourceIDs = baselined
+            watcher.locationFilterJSON = locationFilterJSON
         } else {
-            modelContext.insert(StoredWatcherState(lastCheckFinished: updated.lastCheckFinished, baselinedSourceIDs: baselined))
+            modelContext.insert(StoredWatcherState(
+                lastCheckFinished: updated.lastCheckFinished,
+                baselinedSourceIDs: baselined,
+                locationFilterJSON: locationFilterJSON
+            ))
         }
         try modelContext.save()
     }
@@ -61,6 +69,8 @@ final class StoredPosting {
     var title: String
     var company: String
     var location: String
+    /// Added in ticket 03, optional so older stores migrate; nil until the Posting is listed again.
+    var locations: [String]? = nil
     var url: URL
     var firstSeen: Date
     var closedAt: Date?
@@ -75,6 +85,7 @@ final class StoredPosting {
         title = record.posting.title
         company = record.posting.company
         location = record.posting.location
+        locations = record.posting.locations
         url = record.posting.url
         firstSeen = record.firstSeen
         closedAt = record.closedAt
@@ -90,6 +101,7 @@ final class StoredPosting {
         title = record.posting.title
         company = record.posting.company
         location = record.posting.location
+        locations = record.posting.locations
         url = record.posting.url
         firstSeen = record.firstSeen
         closedAt = record.closedAt
@@ -105,6 +117,7 @@ final class StoredPosting {
                 title: title,
                 company: company,
                 location: location,
+                locations: locations ?? [],
                 url: url
             ),
             firstSeen: firstSeen,
@@ -118,9 +131,12 @@ final class StoredPosting {
 final class StoredWatcherState {
     var lastCheckFinished: Date?
     var baselinedSourceIDs: [String]
+    /// The Location Filter as JSON. Added in ticket 03; nil means the default.
+    var locationFilterJSON: Data? = nil
 
-    init(lastCheckFinished: Date?, baselinedSourceIDs: [String]) {
+    init(lastCheckFinished: Date?, baselinedSourceIDs: [String], locationFilterJSON: Data?) {
         self.lastCheckFinished = lastCheckFinished
         self.baselinedSourceIDs = baselinedSourceIDs
+        self.locationFilterJSON = locationFilterJSON
     }
 }

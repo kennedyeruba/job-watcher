@@ -13,3 +13,13 @@
 - [ ] Owner checklist: settings show the three options with their explanations, the Home Region and the toggle; Canonical Matches change sensibly when switching options
 
 Spec: `.scratch/job-watcher-v1/spec.md`
+
+## Comments
+
+**2026-11-08, agent:** Implemented in Watcher core (`LocationFilter`, `PlaceNames`) and shown as a settings view in the popover (gear button). Greenhouse location text is split on ";". The default filter keeps 87 of Canonical's 108 role Matches; Anywhere keeps all 108. Judgement calls, for the owner to confirm or change:
+- **Home country wins.** A location that names Ghana or Accra qualifies even when it also names other countries ("Remote (Ghana, Nigeria or Kenya)"). The spec's literal rule ("any location that names another country is rejected") would reject it.
+- **Exclusions.** Places after "except", "excluding", "not" or "outside" are exclusions: "Worldwide except US" and "EMEA (excluding Russia)" qualify, and "Worldwide except Ghana" doesn't.
+- **Region words.** "Africa" matches wherever it appears as a whole word, except inside a country name ("South Africa"). So "West Africa", "Sub-Saharan Africa" and "Europe, Middle East & Africa" qualify, and so do "North Africa" and "East Africa", which don't contain Ghana. An earlier version rejected all region names that start with a direction word, which wrongly dropped the first three.
+- **Still rejected:** a location naming another country with "or" ("Lisbon, Portugal or Remote (EMEA)"), and time-zone-only text ("Remote – CET ±3"). "Atlanta, Georgia" reads as the country Georgia, and the word "us" reads as the United States.
+- **No Stated Location** follows the toggle under both Open to my region and Any remote.
+- Postings saved before this ticket have no location list until their Source lists them again, so until then they are judged on their whole location text.

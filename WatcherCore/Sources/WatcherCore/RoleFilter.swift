@@ -20,20 +20,8 @@ struct RoleFilter: Sendable, Hashable {
     )
 
     func accepts(title: String) -> Bool {
-        let titleWords = Self.words(in: title)
-        func matches(_ term: String) -> Bool { Self.contains(titleWords, phrase: Self.words(in: term)) }
+        let titleWords = Phrases.words(in: title)
+        func matches(_ term: String) -> Bool { Phrases.contains(Phrases.words(in: term), in: titleWords) }
         return include.contains(where: matches) && !exclude.contains(where: matches)
-    }
-
-    private static func words(in text: String) -> [Substring] {
-        text.lowercased().split { !$0.isLetter && !$0.isNumber }
-    }
-
-    /// Whether `phrase` appears as consecutive whole words in `words`.
-    private static func contains(_ words: [Substring], phrase: [Substring]) -> Bool {
-        guard !phrase.isEmpty, phrase.count <= words.count else { return false }
-        return (0...(words.count - phrase.count)).contains { start in
-            words[start..<(start + phrase.count)].elementsEqual(phrase)
-        }
     }
 }

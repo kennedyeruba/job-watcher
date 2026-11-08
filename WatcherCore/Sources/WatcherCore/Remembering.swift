@@ -52,11 +52,16 @@ extension WatcherState {
         }
     }
 
-    /// Every remembered Posting that passes the Role Filter, newest first. Postings first seen
-    /// together keep the order their Source listed them in.
-    func matches(passing roleFilter: RoleFilter) -> [Match] {
+    /// Whether a Posting is a Match: it passes the Role Filter and the current Location Filter.
+    func isMatch(_ posting: Posting, roleFilter: RoleFilter) -> Bool {
+        roleFilter.accepts(title: posting.title) && locationFilter.accepts(posting)
+    }
+
+    /// Every remembered Match, newest first. Postings first seen together keep the order their
+    /// Source listed them in.
+    func matches(roleFilter: RoleFilter) -> [Match] {
         postings.enumerated()
-            .filter { roleFilter.accepts(title: $0.element.posting.title) }
+            .filter { isMatch($0.element.posting, roleFilter: roleFilter) }
             .sorted { lhs, rhs in
                 lhs.element.firstSeen != rhs.element.firstSeen
                     ? lhs.element.firstSeen > rhs.element.firstSeen

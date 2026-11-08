@@ -12,6 +12,7 @@ final class AppModel {
     private(set) var isChecking = false
     private(set) var lastCheckFinished: Date?
     private(set) var errorMessage: String?
+    private(set) var locationFilter: LocationFilter = .default
     let storeProblem: String?
 
     /// Bumped whenever a Check refreshes the list, so a slower launch-time load doesn't
@@ -32,9 +33,11 @@ final class AppModel {
         do {
             let remembered = try await watcher.matches()
             let finished = try await watcher.lastCheckFinished()
+            let filter = try await watcher.locationFilter()
             guard version == listVersion else { return }
             matches = remembered
             lastCheckFinished = finished
+            locationFilter = filter
             AppLog.info("Loaded \(remembered.count) remembered Matches")
         } catch {
             errorMessage = "Couldn't load saved Matches: \(error.localizedDescription)"
@@ -64,6 +67,27 @@ final class AppModel {
         } catch {
             errorMessage = "Check failed: \(error.localizedDescription)"
             AppLog.error("Check Now threw: \(error)")
+        }
+    }
+
+    /// Applies a change to the Location Filter and shows the Matches it gives.
+    func changeLocationFilter(_ change: (inout LocationFilter) -> Void) {
+        var updated = locationFilter
+        change(&updated)
+        guard updated != locationFilter else { return }
+        locationFilter = updated
+        listVersion += 1
+        Task { await save(updated) }
+    }
+
+    private func save(_ filter: LocationFilter) async {
+        do {
+            try await watcher.setLocationFilter(filter)
+            matches = try await watcher.matches()
+            AppLog.info("Location Filter set to \(filter.option.rawValue), Home Region \(filter.homeRegion), no stated location \(filter.countsNoStatedLocation): \(matches.count) Matches")
+        } catch {
+            errorMessage = "Couldn't save the Location Filter: \(error.localizedDescription)"
+            AppLog.error("Saving the Location Filter threw: \(error)")
         }
     }
 

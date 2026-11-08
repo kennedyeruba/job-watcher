@@ -13,16 +13,22 @@ public struct Posting: Hashable, Sendable, Codable, Identifiable {
     public let postingID: String
     public let title: String
     public let company: String
-    /// The location as the Source states it; empty when it states none.
+    /// The location as the Source states it, for display; empty when it states none.
     public let location: String
+    /// The Posting's locations, one per place it is open to, which the Location Filter judges.
+    public let locations: [String]
     public let url: URL
 
-    public init(sourceID: SourceID, postingID: String, title: String, company: String, location: String, url: URL) {
+    public init(
+        sourceID: SourceID, postingID: String, title: String, company: String,
+        location: String, locations: [String], url: URL
+    ) {
         self.sourceID = sourceID
         self.postingID = postingID
         self.title = title
         self.company = company
         self.location = location
+        self.locations = locations
         self.url = url
     }
 
@@ -50,7 +56,7 @@ public struct PostingRecord: Codable, Sendable, Equatable {
     }
 }
 
-/// A Posting that passes the Role Filter (and, from ticket 03, the Location Filter).
+/// A Posting that passes both the Role Filter and the Location Filter.
 public struct Match: Hashable, Sendable, Identifiable {
     public let posting: Posting
     public let firstSeen: Date

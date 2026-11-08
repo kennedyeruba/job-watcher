@@ -13,15 +13,25 @@ enum GreenhouseBoard {
         let board = try JSONDecoder().decode(Board.self, from: body)
         return board.jobs.compactMap { job in
             guard let url = URL(string: job.absoluteURL) else { return nil }
+            let location = job.location?.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return Posting(
                 sourceID: source.id,
                 postingID: String(job.id),
                 title: job.title.trimmingCharacters(in: .whitespacesAndNewlines),
                 company: source.name,
-                location: job.location?.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+                location: location,
+                locations: locations(in: location),
                 url: url
             )
         }
+    }
+
+    /// Greenhouse gives one location text; boards list several places in it separated by ";",
+    /// as in "Home Based - Americas; Home based - EMEA".
+    private static func locations(in text: String) -> [String] {
+        text.split(separator: ";")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
 
     private struct Board: Decodable {
