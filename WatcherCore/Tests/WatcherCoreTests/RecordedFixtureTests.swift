@@ -2,31 +2,35 @@ import Foundation
 import Testing
 import WatcherCore
 
-/// Real responses recorded by the owner with `scripts/capture-fixtures.sh`.
+/// Real responses recorded by the owner with `scripts/capture-fixtures.sh`. The expected values
+/// are pinned to the capture of 2026-11-08 (316 Postings); after re-capturing, update them.
 @Suite("Recorded Source responses")
 struct RecordedFixtureTests {
-    @Test func canonicalsRecordedBoardYieldsMatches() async throws {
+    @Test func canonicalsRecordedBoardYieldsTheExpectedMatches() async throws {
         let fixture = fixturesDirectory.appending(path: "greenhouse-canonical.json")
         guard let body = try? Data(contentsOf: fixture) else {
             Issue.record("Missing \(fixture.path). Run scripts/capture-fixtures.sh on the Mac to record it.")
             return
         }
-        let recordedJobs = try #require(
-            (try JSONSerialization.jsonObject(with: body) as? [String: Any])?["jobs"] as? [[String: Any]]
-        )
-        let recordedIDs = Set(recordedJobs.compactMap { ($0["id"] as? NSNumber)?.stringValue })
         let harness = Harness(canonical: .ok(body))
 
         let result = try await harness.watcher.checkNow()
 
         #expect(result.sourcesNotRead.isEmpty)
-        #expect(!result.matches.isEmpty)
-        #expect(result.matches.count < recordedJobs.count, "the Role Filter should drop some of Canonical's roles")
-        for match in result.matches {
-            #expect(recordedIDs.contains(match.posting.postingID))
-            #expect(match.posting.company == "Canonical")
-            #expect(!match.posting.title.isEmpty)
-            #expect(match.posting.url.scheme == "https")
-        }
+        #expect(result.matches.count == 108)
+        #expect(Set(result.matches.map(\.posting.postingID)).count == 108)
+
+        let alliances = try #require(result.matches.first { $0.posting.postingID == "3433732" })
+        #expect(alliances.posting.title == "Alliances Field Engineer")
+        #expect(alliances.posting.company == "Canonical")
+        #expect(alliances.posting.location == "Home based - Worldwide")
+        #expect(alliances.posting.url == URL(string: "https://job-boards.greenhouse.io/canonical/jobs/3433732"))
+
+        let matchedIDs = Set(result.matches.map(\.posting.postingID))
+        #expect(!matchedIDs.contains("6448444"), "Associate Linux Support Engineer: excluded by 'support engineer'")
+        #expect(!matchedIDs.contains("5569916"), "Accountant: no include term")
+        #expect(!matchedIDs.contains("5798264"), "Business Services Team Manager: excluded by 'manager'")
+
+        #expect(result.notification.title == "108 matching roles · 1 Source")
     }
 }

@@ -52,12 +52,12 @@
             buildForArchiving = "YES"
             buildForAnalyzing = "YES">
             <BuildableReference
-                     BuildableIdentifier = "primary"
-                     BlueprintIdentifier = "4A5700000000000000000701"
-                     BuildableName = "JobWatcher.app"
-                     BlueprintName = "JobWatcher"
-                     ReferencedContainer = "container:JobWatcher.xcodeproj">
-                  </BuildableReference>
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "4A5700000000000000000701"
+               BuildableName = "JobWatcher.app"
+               BlueprintName = "JobWatcher"
+               ReferencedContainer = "container:JobWatcher.xcodeproj">
+            </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
@@ -130,12 +130,12 @@
       <BuildableProductRunnable
          runnableDebuggingMode = "0">
          <BuildableReference
-                     BuildableIdentifier = "primary"
-                     BlueprintIdentifier = "4A5700000000000000000701"
-                     BuildableName = "JobWatcher.app"
-                     BlueprintName = "JobWatcher"
-                     ReferencedContainer = "container:JobWatcher.xcodeproj">
-                  </BuildableReference>
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "4A5700000000000000000701"
+            BuildableName = "JobWatcher.app"
+            BlueprintName = "JobWatcher"
+            ReferencedContainer = "container:JobWatcher.xcodeproj">
+         </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
    <ProfileAction
@@ -147,12 +147,12 @@
       <BuildableProductRunnable
          runnableDebuggingMode = "0">
          <BuildableReference
-                     BuildableIdentifier = "primary"
-                     BlueprintIdentifier = "4A5700000000000000000701"
-                     BuildableName = "JobWatcher.app"
-                     BlueprintName = "JobWatcher"
-                     ReferencedContainer = "container:JobWatcher.xcodeproj">
-                  </BuildableReference>
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "4A5700000000000000000701"
+            BuildableName = "JobWatcher.app"
+            BlueprintName = "JobWatcher"
+            ReferencedContainer = "container:JobWatcher.xcodeproj">
+         </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>
    <AnalyzeAction
