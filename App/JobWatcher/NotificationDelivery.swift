@@ -56,7 +56,7 @@ final class NotificationDelivery: NSObject, UNUserNotificationCenterDelegate, Se
             if let url {
                 _ = NSWorkspace.shared.open(url)
             } else {
-                // The summary's list is the menu-bar window; ticket 10 opens it directly.
+                // Does nothing visible for a menu-bar app. Opening the list is ticket 02 (spec story 49).
                 NSApp.activate()
             }
         }

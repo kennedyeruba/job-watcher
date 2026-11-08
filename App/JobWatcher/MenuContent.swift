@@ -8,7 +8,7 @@ struct MenuContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("job-watcher").font(.headline)
+                Text("Job Watcher").font(.headline)
                 Spacer()
                 if model.isChecking {
                     ProgressView().controlSize(.small)

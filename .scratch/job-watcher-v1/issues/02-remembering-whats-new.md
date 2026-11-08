@@ -13,3 +13,7 @@
 - [ ] Owner checklist: quit and relaunch keeps the list; a second Check Now with no changes sends no notification
 
 Spec: `.scratch/job-watcher-v1/spec.md`
+
+## Comments
+
+**2026-11-08, agent (from ticket 01):** Right now, clicking a summary notification only calls `NSApp.activate()`, which does nothing visible for a menu-bar app; the owner confirmed nothing appears. SwiftUI's `MenuBarExtra` has no public API to open its window from code, so "click opens the list" (story 49) needs a decision. Options: drive the status item from AppKit (`NSStatusItem` plus an `NSPopover` that hosts the SwiftUI list, opened from the click handler), or open the list as a separate SwiftUI `Window` scene with `openWindow`.
