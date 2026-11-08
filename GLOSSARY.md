@@ -40,6 +40,14 @@ _Avoid_: keyword filter, search
 The owner's chosen rule for which work locations count, set in the app.
 _Avoid_: region filter, remote filter
 
+**Home Region**:
+The owner's own country, city and the wider regions containing them (for example Ghana, Accra, Africa, EMEA), against which the Location Filter judges a Posting.
+_Avoid_: my location, country setting
+
+**No Stated Location**:
+A Posting that gives no country or region, including one listed only as "Remote".
+_Avoid_: unknown location, location-less
+
 **Match**:
 A Posting that passes both the Role Filter and the Location Filter.
 _Avoid_: hit, result, alert
