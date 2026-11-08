@@ -36,7 +36,7 @@ struct RememberingTests {
         let result = try await harness.watcher.checkNow()
 
         #expect(result.notifications.isEmpty)
-        #expect(try await harness.watcher.matches().allSatisfy(\.isRead))
+        #expect(try await harness.watcher.matches().allSatisfy { $0.isRead })
     }
 
     @Test func anEmptyFirstReadIsNotTheBaseline() async throws {
@@ -47,7 +47,7 @@ struct RememberingTests {
         let result = try await harness.watcher.checkNow()
 
         #expect(result.notifications.isEmpty)
-        #expect(try await harness.watcher.matches().allSatisfy(\.isRead))
+        #expect(try await harness.watcher.matches().allSatisfy { $0.isRead })
     }
 
     // MARK: Notifications

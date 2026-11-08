@@ -21,7 +21,7 @@ struct RecordedFixtureTests {
         #expect(result.notifications.isEmpty, "the first Check is the Baseline")
         #expect(matches.count == 108)
         #expect(Set(matches.map(\.posting.postingID)).count == 108)
-        #expect(matches.allSatisfy(\.isRead))
+        #expect(matches.allSatisfy { $0.isRead })
 
         let alliances = try #require(matches.first { $0.posting.postingID == "3433732" })
         #expect(alliances.posting.title == "Alliances Field Engineer")
