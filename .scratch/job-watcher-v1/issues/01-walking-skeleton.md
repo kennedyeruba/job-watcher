@@ -12,6 +12,7 @@ This ticket also sets the patterns every later ticket follows: Watcher core's si
 - [ ] A recorded Greenhouse fixture (captured by the owner with the capture script) yields the expected Postings and Matches in tests
 - [ ] Role Filter tests cover whole-word, case-insensitive matching and the default include/exclude lists
 - [ ] Owner checklist: app builds and runs from Xcode; menu-bar icon appears with no Dock icon; Check Now lists Canonical Matches; a notification appears; clicking a Match opens it in the browser
+- [ ] Building and testing in Xcode writes the full build and test output to `.logs/` in the repo, and debug builds write the app's own log to `.logs/app.log`, so the agent can read results without the owner pasting them
 - [ ] AGENTS.md notes how to run tests and the capture script
 
 Spec: `.scratch/job-watcher-v1/spec.md`
