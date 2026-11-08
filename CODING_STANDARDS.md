@@ -17,3 +17,9 @@ Tests drive Watcher core through its public interface with the fake transport, c
 ## Source kinds
 
 A new Source kind reads an official API or feed, keyed by the Source's own stable ID (ADR 0002). Scraping HTML is out of bounds.
+
+## State and persistence
+
+- Every `Watcher` operation that loads, changes and saves `WatcherState` runs inside `exclusively` (usually through `changeState`). Otherwise its awaits let another operation overwrite its save.
+- A new SwiftData attribute is optional or has a default value, so an existing store still opens.
+- Saved state that fails to decode makes the store's `load()` throw. Falling back to empty or default values is only for settings, where losing the value is harmless; Sources and Postings must never fall back, because the next save would overwrite them.

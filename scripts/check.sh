@@ -1,8 +1,9 @@
 #!/bin/bash
 # Repo checks, run as the git pre-commit hook (.githooks/pre-commit) or by hand:
 #   scripts/check.sh
-# 1. Watcher core must not import SwiftUI, AppKit, UserNotifications or ServiceManagement.
-#    This is a plain text check, so it runs anywhere, including the agent's shell.
+# 1. Watcher core must not import SwiftUI, AppKit, UserNotifications or ServiceManagement,
+#    and tests must avoid #expect patterns that don't compile. These are plain text checks,
+#    so they run anywhere, including the agent's shell.
 # 2. `swift test` in WatcherCore, when Swift is installed (on the Mac; not in the agent's shell).
 # Output is also written to .logs/check.log.
 set -uo pipefail
@@ -29,6 +30,20 @@ main() {
     else
         echo "FAIL: couldn't search WatcherCore/Sources"
         status=1
+    fi
+
+    # Swift Testing's #expect/#require expand a checked call that takes a key path, or an
+    # awaited negation, into code that doesn't compile. Write a closure ({ $0.x }) or compare
+    # with == false instead.
+    local macro_hits
+    macro_hits="$(grep -rEn --include='*.swift' '#(expect|require)\(' WatcherCore/Tests \
+        | grep -E '(\(|: )\\\.[A-Za-z0-9_.]+\)(\)|, "[^"]*"\))[[:space:]]*$|await !')"
+    if [[ -n "$macro_hits" ]]; then
+        echo "FAIL: #expect/#require with a key-path argument or 'await !' won't compile:"
+        echo "$macro_hits"
+        status=1
+    else
+        echo "ok: no #expect/#require patterns that fail to compile"
     fi
 
     if command -v swift >/dev/null 2>&1; then

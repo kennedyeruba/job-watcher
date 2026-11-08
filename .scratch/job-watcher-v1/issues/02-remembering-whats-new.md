@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Tests (through the seam, with fake clock and store): first Check of a Source creates a Baseline and no notification
 - [x] Tests: one extra Posting → single notification; three extra → one summary; none → no notification

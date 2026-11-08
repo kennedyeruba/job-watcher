@@ -10,7 +10,7 @@ Issues and specs live as local markdown files under `.scratch/<feature>/`. See `
 
 ### Triage labels
 
-Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, recorded as a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, plus `done`, recorded as a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
@@ -32,7 +32,7 @@ The coding agent cannot run Xcode, Swift or reach the job boards: its shell on t
 - **Checks and tests:** `scripts/check.sh` fails if Watcher core imports SwiftUI, AppKit, UserNotifications or ServiceManagement (a text check the agent can run), then runs `swift test` in `WatcherCore/` when Swift is installed. Output: `.logs/check.log`. It is the pre-commit hook; enable it once per clone with `git config core.hooksPath .githooks`.
 - **Xcode:** open `JobWatcher.xcworkspace` at the repo root (not the project inside `App/`), scheme `JobWatcher`. The workspace holds the app project and the WatcherCore package, which is how Xcode offers the package's tests to the app's scheme. The scheme's pre- and post-actions (`scripts/xcode-logs.sh`) copy each build's log to `.logs/xcode-build.log` (errors and warnings alone in `.logs/xcode-build-issues.log`), and Product > Test, which runs Watcher core's tests, to `.logs/xcode-test.log`. The build log appears seconds after Xcode finishes; the test results can take up to about three minutes.
 - **App log:** debug builds append to `.logs/app.log`.
-- **Fixtures:** the owner runs `scripts/capture-fixtures.sh` to save real responses to `WatcherCore/Tests/WatcherCoreTests/Fixtures/` (log: `.logs/capture.log`). Add a line to its `fixtures` list when a ticket needs a new Source response.
+- **Fixtures:** the owner runs `scripts/capture-fixtures.sh` to save real responses to `WatcherCore/Tests/WatcherCoreTests/Fixtures/` (log: `.logs/capture.log`). For a new Source kind, add its lines to the script's `fixtures` list *first* and ask the owner to run it while you write the code; then pin the tests to what the captured data gives.
 
 ## Review
 

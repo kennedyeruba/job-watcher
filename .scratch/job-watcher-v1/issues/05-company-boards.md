@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Tests: link recognition accepts the common Greenhouse, Lever and Ashby URL forms and refuses others with the supported-kinds message
 - [x] Tests: adding a duplicate Source is refused; a turned-off Source is skipped by Checks and keeps its history; removing a Source removes its Matches

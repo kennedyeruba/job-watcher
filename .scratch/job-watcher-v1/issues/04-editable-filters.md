@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Tests: adding an include keyword makes stored Postings match, as Read, with no notification
 - [x] Tests: adding an exclude keyword removes Matches; removing it brings them back with their earlier Read/Hidden state

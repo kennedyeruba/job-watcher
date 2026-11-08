@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Tests: "South Africa (Remote)", "Remote, Germany", "USA (Remote)" rejected under Open to my region
 - [x] Tests: "EMEA", "Remote - Africa", "Home based - Worldwide", "Remote, Global", "Accra, Ghana" accepted

@@ -6,7 +6,7 @@ This ticket also sets the patterns every later ticket follows: Watcher core's si
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `swift test` passes in the Watcher core package, with tests driven only through Watcher core's interface
 - [x] A recorded Greenhouse fixture (captured by the owner with the capture script) yields the expected Postings and Matches in tests
@@ -30,4 +30,4 @@ For now `MemoryStore` keeps state only until the app quits; ticket 02 adds Swift
 
 **2026-11-08, agent:** Owner verified at 21:06: the app runs from Xcode with a menu-bar icon and no Dock icon; Check Now lists Canonical's 108 Matches; a notification appears once permission is granted in System Settings (clicking the summary does nothing visible yet, see ticket 02); clicking a Match opens it; `.logs/app.log` and `.logs/xcode-build.log` are written. Signing uses the owner's Apple Development team (ADR 0001). Recorded-fixture test pinned to 108 Matches passes (`swift test`, 21:16). Product > Test in Xcode passes 14/14 and `.logs/xcode-test.log` is written (21:25). Xcode only offers the package's tests to the app scheme when both are in a workspace, so `JobWatcher.xcworkspace` was added.
 
-**2026-11-08, agent:** All acceptance criteria are met. The triage vocabulary has no "done" label, so the Status line is unchanged.
+**2026-11-08, agent:** All acceptance criteria are met. 
