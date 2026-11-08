@@ -1,0 +1,36 @@
+Checked 2026-11-08T13:59:33.496Z
+
+| Company | ATS | Token | Open jobs | SWE roles | Open to my region | Example |
+|---|---|---|---|---|---|---|
+| Canonical | greenhouse | canonical | 316 | 108 | 87 | Alliances Field Engineer — Home based - Worldwide |
+| Supabase | ashby | supabase | 70 | 32 | 27 | AI Platform Engineer — Remote, Global |
+| DuckDuckGo | ashby | duck-duck-go | 10 | 5 | 4 | Senior Backend Engineer  — USA (Remote) / remote / Slovakia (Remote) / Spain (Remote) / Czechia (Remote) / Switzerland (Remote) / Estonia (Remote) / Mexico (Remote) / Israel (Remote) / Bulgaria (Remote) / Austria (Remote) / Iceland (Remote) / Croatia (Remote) / Hungary (Remote) / Ireland (Remote) / Canada (Remote) / South Africa (Remote) / Brazil (Remote) / Finland (Remote) / UK (Remote) / Cyprus (Remote) / Malta (Remote) / Latvia (Remote) / Argentina (Remote) / Poland (Remote) / Uruguay (Remote) |
+| Zapier | ashby | zapier | 10 | 2 | 2 | Sr. Engineer, Database Reliability — NAMER / remote / EMEA |
+| Moniepoint | greenhouse | moniepoint | 142 | 8 | 1 | Principal Mobile Engineer (POS Terminal) — Remote, South Africa |
+| Oyster | ashby | oyster | 19 | 1 | 1 | Senior AI Product Engineer  — EMEA / remote / Romania / Hungary / Bulgaria / Austria / Ireland / Portugal / Latvia / Chile / Slovakia / Spain / Brazil / Poland / Colombia / Peru / Argentina / Germany / Greece |
+| GitLab | greenhouse | gitlab | 248 | 63 | 0 | Backend Engineer, GitLab Orbit — Remote, Canada; Remote, United States |
+| Remote.com | greenhouse | remotecom | 0 | 0 | 0 |  |
+| Grafana Labs | greenhouse | grafanalabs | 134 | 56 | 0 | Principal Technical Marketing Engineer  / Germany / Remote — Germany (Remote) |
+| Elastic | greenhouse | elastic | 425 | 220 | 0 | Agentic AI Engineer — United States |
+| Mozilla | greenhouse | mozilla | 113 | 73 | 0 | Contract Staff Software Engineer-Bug Burndown — Remote Germany |
+| Wikimedia | greenhouse | wikimedia | 15 | 3 | 0 | Senior Software Engineer, Android (Contract) — Remote |
+| Sourcegraph | greenhouse | sourcegraph91 | 7 | 2 | 0 | ML & Agentic Systems Engineer [IC4] — Remote |
+| Automattic | greenhouse | automatticcareers | 11 | 2 | 0 | Experienced Software Engineer — Remote |
+| Vercel | greenhouse | vercel | 87 | 25 | 0 | DevRel Engineer, Agentic Infrastructure — Hybrid - San Francisco, New York City, Austin |
+| Kraken | lever | kraken123 | 0 | 0 | 0 |  |
+| Deel | ashby | deel | 0 | 0 | 0 |  |
+| PostHog | ashby | posthog | 10 | 4 | 0 | Product Engineer — Remote / remote |
+
+Failed (12):
+- Andela (greenhouse:andela) HTTP 404
+- Flutterwave (greenhouse:flutterwave) HTTP 404
+- Chipper Cash (greenhouse:chippercash) HTTP 404
+- Toggl (greenhouse:toggl) HTTP 404
+- Paystack (lever:paystack) HTTP 404
+- Kuda (lever:kuda) HTTP 404
+- Yoco (lever:yoco) HTTP 404
+- mPharma (lever:mpharma) HTTP 404
+- Hubtel (lever:hubtel) HTTP 404
+- Ably (lever:ably) HTTP 404
+- Doist (lever:doist) HTTP 404
+- Zeepay (ashby:zeepay) HTTP 404
