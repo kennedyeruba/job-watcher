@@ -18,6 +18,15 @@ fixtures=(
     "ashby-supabase.json|https://api.ashbyhq.com/posting-api/job-board/supabase"
     "ashby-zapier.json|https://api.ashbyhq.com/posting-api/job-board/zapier"
     "ashby-duck-duck-go.json|https://api.ashbyhq.com/posting-api/job-board/duck-duck-go"
+    "wwr-full-stack-programming.rss|https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss"
+    "wwr-back-end-programming.rss|https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss"
+    "wwr-front-end-programming.rss|https://weworkremotely.com/categories/remote-front-end-programming-jobs.rss"
+    "wwr-devops-sysadmin.rss|https://weworkremotely.com/categories/remote-devops-sysadmin-jobs.rss"
+    "wwr-programming.rss|https://weworkremotely.com/categories/remote-programming-jobs.rss"
+    "remoteok-dev.json|https://remoteok.com/api?tag=dev"
+    "remotive-software-development.json|https://remotive.com/api/remote-jobs?category=software-development"
+    "himalayas-ghana-engineer-1.json|https://himalayas.app/jobs/api/search?q=engineer&country=Ghana&sort=recent&page=1"
+    "jobicy-engineering.json|https://jobicy.com/api/jobs?industry=engineering&count=100"
 )
 
 main() {

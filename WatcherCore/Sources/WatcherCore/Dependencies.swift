@@ -50,6 +50,9 @@ public struct WatcherState: Codable, Sendable, Equatable {
     public var sources: [SourceRecord]
     /// Whether the recommended Sources have been added; they're added on first run only.
     public var hasSeededSources: Bool
+    /// The recommended Sources added so far, so one recommended later is added once and one the
+    /// owner removed stays removed. Empty in a store from before ticket 06.
+    public var seededSources: Set<SourceID>
     /// Sources whose Baseline has been recorded.
     public var baselinedSources: Set<SourceID>
     /// Every Posting seen and not yet purged, open or closed.
@@ -61,6 +64,7 @@ public struct WatcherState: Codable, Sendable, Equatable {
         lastCheckFinished: Date? = nil,
         sources: [SourceRecord] = [],
         hasSeededSources: Bool = false,
+        seededSources: Set<SourceID> = [],
         baselinedSources: Set<SourceID> = [],
         postings: [PostingRecord] = [],
         roleFilter: RoleFilter = .default,
@@ -69,6 +73,7 @@ public struct WatcherState: Codable, Sendable, Equatable {
         self.lastCheckFinished = lastCheckFinished
         self.sources = sources
         self.hasSeededSources = hasSeededSources
+        self.seededSources = seededSources
         self.baselinedSources = baselinedSources
         self.postings = postings
         self.roleFilter = roleFilter

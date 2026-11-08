@@ -25,6 +25,7 @@ actor SwiftDataStore: WatcherStore {
             lastCheckFinished: watcher?.lastCheckFinished,
             sources: sources,
             hasSeededSources: watcher?.hasSeededSources ?? false,
+            seededSources: Set((watcher?.seededSourceIDs ?? []).map { SourceID(rawValue: $0) }),
             baselinedSources: Set((watcher?.baselinedSourceIDs ?? []).map { SourceID(rawValue: $0) }),
             postings: postings.map(\.record),
             roleFilter: watcher?.roleFilterJSON
@@ -51,6 +52,7 @@ actor SwiftDataStore: WatcherStore {
         }
 
         let baselined = updated.baselinedSources.map(\.rawValue).sorted()
+        let seeded = updated.seededSources.map(\.rawValue).sorted()
         let sourcesJSON = try JSONEncoder().encode(updated.sources)
         let roleFilterJSON = try JSONEncoder().encode(updated.roleFilter)
         let locationFilterJSON = try JSONEncoder().encode(updated.locationFilter)
@@ -59,6 +61,7 @@ actor SwiftDataStore: WatcherStore {
             watcher.baselinedSourceIDs = baselined
             watcher.sourcesJSON = sourcesJSON
             watcher.hasSeededSources = updated.hasSeededSources
+            watcher.seededSourceIDs = seeded
             watcher.roleFilterJSON = roleFilterJSON
             watcher.locationFilterJSON = locationFilterJSON
         } else {
@@ -67,6 +70,7 @@ actor SwiftDataStore: WatcherStore {
                 baselinedSourceIDs: baselined,
                 sourcesJSON: sourcesJSON,
                 hasSeededSources: updated.hasSeededSources,
+                seededSourceIDs: seeded,
                 roleFilterJSON: roleFilterJSON,
                 locationFilterJSON: locationFilterJSON
             ))
@@ -155,6 +159,8 @@ final class StoredWatcherState {
     var sourcesJSON: Data? = nil
     /// Added in ticket 05; nil means the recommended Sources haven't been seeded.
     var hasSeededSources: Bool? = nil
+    /// The recommended Sources added so far. Added in ticket 06; nil in older stores.
+    var seededSourceIDs: [String]? = nil
     /// The Role Filter as JSON. Added in ticket 04; nil means the default.
     var roleFilterJSON: Data? = nil
     /// The Location Filter as JSON. Added in ticket 03; nil means the default.
@@ -162,12 +168,13 @@ final class StoredWatcherState {
 
     init(
         lastCheckFinished: Date?, baselinedSourceIDs: [String], sourcesJSON: Data?, hasSeededSources: Bool?,
-        roleFilterJSON: Data?, locationFilterJSON: Data?
+        seededSourceIDs: [String]?, roleFilterJSON: Data?, locationFilterJSON: Data?
     ) {
         self.lastCheckFinished = lastCheckFinished
         self.baselinedSourceIDs = baselinedSourceIDs
         self.sourcesJSON = sourcesJSON
         self.hasSeededSources = hasSeededSources
+        self.seededSourceIDs = seededSourceIDs
         self.roleFilterJSON = roleFilterJSON
         self.locationFilterJSON = locationFilterJSON
     }

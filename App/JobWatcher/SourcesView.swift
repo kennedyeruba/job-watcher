@@ -127,6 +127,8 @@ private struct SourceRow: View {
     private var detail: String {
         let read = record.lastSuccessfulRead.map { "last read \($0.formatted(.relative(presentation: .named)))" }
             ?? "not read yet"
-        return ([record.source.kind.name] + (record.isOn ? [read] : ["off", read])).joined(separator: " · ")
+        let allowance = record.source.kind.fetchAllowance.map { "read at most \($0.description)" }
+        return ([record.source.kind.name] + (record.isOn ? [read] : ["off", read]) + [allowance].compactMap { $0 })
+            .joined(separator: " · ")
     }
 }

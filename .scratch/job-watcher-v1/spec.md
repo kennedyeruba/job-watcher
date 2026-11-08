@@ -120,14 +120,15 @@ job-watcher is a small native menu-bar app on my Mac. It reads a set of Sources 
   - **Greenhouse** company board: the public job board API, keyed by `id`.
   - **Lever** company board: the public postings API, keyed by `id`.
   - **Ashby** company board: the public job board API, keyed by the job's `id`. The API doesn't document it, but returns a stable one (checked 2026-11-08); the Posting's URL is the fallback key, since it changes if the company renames its board.
-  - **We Work Remotely:** the programming RSS feeds, keyed by RSS guid or link.
+  - **We Work Remotely:** the programming RSS feeds (full-stack, back-end, front-end, programming, and DevOps and sysadmin), keyed by RSS guid or link. A job in several feeds is one Posting. Its `country` list, when given, narrows its `region`.
   - **Remote OK:** the JSON feed with a development tag. It must link back to Remote OK.
-  - **Remotive:** the API's software-development category, keyed by `id`.
-  - **Himalayas:** the search API, keyed by `guid`.
+  - **Remotive:** the API's software-development category, keyed by `id`. On 2026-11-08 the public API returned only 13 jobs from mixed categories, whatever the category asked for.
+  - **Himalayas:** the search API for "engineer", limited to roles open to the Home Region's country (which Himalayas counts as including worldwide roles), 5 pages of 20 per read, keyed by `guid`. Unrestricted Postings count as worldwide. Searching without a country would see only a small slice of a day's roles (decided 2026-11-08).
   - **Jobicy:** the API with the engineering industry, keyed by `id`.
   - **Hacker News "Who is hiring":** the official Firebase API. Find the latest "Ask HN: Who is hiring?" story from the `whoishiring` account; each top-level comment is a Posting keyed by comment ID. The title and location come from the comment's first line, with the HTML decoded.
 - **Link recognition** turns a pasted link into a Source kind plus its board identifier. It covers the common Greenhouse, Lever and Ashby URL forms (job-board pages, individual job pages and API URLs). Anything else is refused.
 - **Posting identity** is the Source plus the Source's own ID for the Posting. "New" means an unseen identity, never a date comparison.
+- **Remote-jobs feeds that list only their newest roles** (Remote OK, Jobicy, Himalayas) close a Posting that drops out of the read, as story 27 says, even if it is still open on the Source (decided 2026-11-08).
 - **Fetch Allowance** belongs to each Source kind: Remotive at most one read every 6 hours (about 4 a day), and Jobicy at most one an hour. The rest have none stated, so no warning applies. Only Check Now can exceed an allowance; Daily Checks never do.
 - **Failing Sources:** a Source becomes failing after 2 consecutive failed reads. These count as failures: a transport error, a non-success status, or a response that can't be parsed. A Check Now read counts the same as a Daily Check read.
 - **The Location Filter** works on a normalised list of locations per Posting.

@@ -22,9 +22,47 @@ let seededBoardURLs: [URL] = [
     greenhouseURL("automatticcareers"), greenhouseURL("wikimedia"), greenhouseURL("sourcegraph91"),
 ]
 
+/// We Work Remotely's programming feeds, which one read of it sends.
+let weWorkRemotelyURLs: [URL] = [
+    "remote-full-stack-programming-jobs", "remote-back-end-programming-jobs",
+    "remote-front-end-programming-jobs", "remote-programming-jobs", "remote-devops-sysadmin-jobs",
+].map { URL(string: "https://weworkremotely.com/categories/\($0).rss")! }
+
+let remoteOKURL = URL(string: "https://remoteok.com/api?tag=dev")!
+let remotiveURL = URL(string: "https://remotive.com/api/remote-jobs?category=software-development")!
+let jobicyURL = URL(string: "https://jobicy.com/api/jobs?industry=engineering&count=100")!
+
+/// The 5 Himalayas search pages one read sends, for roles open to `country`.
+func himalayasURLs(country: String = "Ghana") -> [URL] {
+    (1...5).map { URL(string: "https://himalayas.app/jobs/api/search?q=engineer&country=\(country)&sort=recent&page=\($0)")! }
+}
+
+/// The remote-jobs boards seeded on first run (spec story 1): every URL one read of each sends.
+let seededRemoteJobBoardURLs: [URL] = weWorkRemotelyURLs + [remoteOKURL, remotiveURL] + himalayasURLs() + [jobicyURL]
+
+/// Every URL a Check of the seeded Sources sends.
+let seededSourceURLs = seededBoardURLs + seededRemoteJobBoardURLs
+
+/// How many Sources are seeded: 8 company boards and 5 remote-jobs boards.
+let seededSourceCount = 13
+
 /// An empty board in each Source kind's format.
 let emptyGreenhouseBoard = Reply.ok(Data(#"{"jobs": [], "meta": {"total": 0}}"#.utf8))
 let emptyAshbyBoard = Reply.ok(Data(#"{"apiVersion": "1", "jobs": []}"#.utf8))
+let emptyRSSFeed = Reply.ok(Data(#"<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Empty</title></channel></rss>"#.utf8))
+let emptyRemoteOKFeed = Reply.ok(Data(#"[{"last_updated": 1794153615, "legal": "API Terms of Service"}]"#.utf8))
+let emptyJobsList = Reply.ok(Data(#"{"jobs": []}"#.utf8))
+
+/// What each seeded Source answers when it lists nothing.
+func emptyReply(for url: URL) -> Reply {
+    switch url.host {
+    case "api.ashbyhq.com": emptyAshbyBoard
+    case "weworkremotely.com": emptyRSSFeed
+    case "remoteok.com": emptyRemoteOKFeed
+    case "remotive.com", "himalayas.app", "jobicy.com": emptyJobsList
+    default: emptyGreenhouseBoard
+    }
+}
 
 func fixture(_ name: String) throws -> Data {
     let url = fixturesDirectory.appending(path: name)
@@ -81,7 +119,7 @@ enum GreenhouseResponse {
 }
 
 /// A Watcher wired to fakes, with Canonical's Greenhouse board answering `reply` and the other
-/// seeded boards answering empty.
+/// seeded Sources answering empty.
 struct Harness {
     let transport: FakeTransport
     let clock: FakeClock
@@ -90,8 +128,8 @@ struct Harness {
 
     init(canonical reply: Reply, store: FakeStore = FakeStore()) {
         var replies: [URL: Reply] = [:]
-        for url in seededBoardURLs {
-            replies[url] = url.host == "api.ashbyhq.com" ? emptyAshbyBoard : emptyGreenhouseBoard
+        for url in seededSourceURLs {
+            replies[url] = emptyReply(for: url)
         }
         replies[canonicalBoardURL] = reply
         transport = FakeTransport(replies)

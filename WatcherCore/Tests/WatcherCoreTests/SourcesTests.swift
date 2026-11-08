@@ -13,18 +13,20 @@ private func addedKind(from link: String) async throws -> SourceKind {
 struct SourcesTests {
     // MARK: Seeding
 
-    @Test func theRecommendedCompanyBoardsAreSeededOnFirstRun() async throws {
+    @Test func theRecommendedSourcesAreSeededOnFirstRun() async throws {
         let harness = Harness(canonicalLists: [])
 
         let sources = try await harness.watcher.sources()
 
         #expect(sources.map(\.source.name) == [
             "Canonical", "Supabase", "Zapier", "Oyster", "PostHog", "Automattic", "Wikimedia", "Sourcegraph",
+            "We Work Remotely", "Remote OK", "Remotive", "Himalayas", "Jobicy",
         ])
         #expect(sources.map(\.source.kind) == [
             .greenhouse(boardToken: "canonical"), .ashby(boardName: "supabase"), .ashby(boardName: "zapier"),
             .ashby(boardName: "oyster"), .ashby(boardName: "posthog"), .greenhouse(boardToken: "automatticcareers"),
             .greenhouse(boardToken: "wikimedia"), .greenhouse(boardToken: "sourcegraph91"),
+            .weWorkRemotely, .remoteOK, .remotive, .himalayas, .jobicy,
         ])
         #expect(sources.allSatisfy { $0.isOn && $0.lastSuccessfulRead == nil })
     }
@@ -39,7 +41,10 @@ struct SourcesTests {
             "https://job-boards.greenhouse.io/canonical", "https://jobs.ashbyhq.com/supabase",
             "https://jobs.ashbyhq.com/zapier", "https://jobs.ashbyhq.com/oyster", "https://jobs.ashbyhq.com/posthog",
             "https://job-boards.greenhouse.io/automatticcareers", "https://job-boards.greenhouse.io/wikimedia",
-            "https://job-boards.greenhouse.io/sourcegraph91", "https://jobs.lever.co/acme",
+            "https://job-boards.greenhouse.io/sourcegraph91",
+            "https://weworkremotely.com/categories/remote-full-stack-programming-jobs",
+            "https://remoteok.com/remote-dev-jobs", "https://remotive.com/remote-jobs/software-development",
+            "https://himalayas.app/jobs", "https://jobicy.com/jobs", "https://jobs.lever.co/acme",
         ])
     }
 
@@ -50,16 +55,16 @@ struct SourcesTests {
         try await harness.watcher.removeSource(supabase.id)
 
         let afterRelaunch = try await harness.relaunched().sources()
-        #expect(afterRelaunch.count == 7)
+        #expect(afterRelaunch.count == seededSourceCount - 1)
         #expect(!afterRelaunch.contains { $0.source.name == "Supabase" })
     }
 
-    @Test func aCheckReadsEverySeededBoard() async throws {
+    @Test func aCheckReadsEverySeededSource() async throws {
         let harness = Harness(canonicalLists: [])
 
         let result = try await harness.watcher.checkNow()
 
-        #expect(Set(harness.transport.sent.map(\.url)) == Set(seededBoardURLs))
+        #expect(Set(harness.transport.sent.map(\.url)) == Set(seededSourceURLs))
         #expect(result.sourcesNotRead.isEmpty)
     }
 
@@ -102,7 +107,7 @@ struct SourcesTests {
             try await harness.watcher.addSource(fromLink: link)
         }
         #expect(AddSourceError.unsupportedLink.message.contains("Greenhouse, Lever and Ashby"))
-        #expect(try await harness.watcher.sources().count == 8)
+        #expect(try await harness.watcher.sources().count == seededSourceCount)
     }
 
     @Test func aSourceAddedByLinkIsNamedFromItsToken() async throws {
@@ -198,7 +203,7 @@ struct SourcesTests {
 
         let sentDuringCheck = harness.transport.sent.dropFirst(sentBefore).map(\.url)
         #expect(!sentDuringCheck.contains(canonicalBoardURL))
-        #expect(sentDuringCheck.count == 7)
+        #expect(sentDuringCheck.count == seededSourceURLs.count - 1)
         let matches = try await harness.watcher.matches()
         #expect(matches.map(\.posting.postingID) == ["101"])
         #expect(!matches[0].isClosed)
@@ -245,7 +250,7 @@ struct SourcesTests {
         let result = try await harness.watcher.checkNow()
 
         #expect(result.notifications.isEmpty)
-        #expect(try await harness.watcher.sources().count == 8)
+        #expect(try await harness.watcher.sources().count == seededSourceCount)
         #expect(try await harness.watcher.matches().map(\.posting.postingID) == ["101"])
     }
 

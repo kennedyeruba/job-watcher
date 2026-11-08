@@ -28,7 +28,7 @@ public actor Watcher {
             var reads: [(source: Source, postings: [Posting])] = []
             var failures: [SourceReadFailure] = []
             for record in state.sources where record.isOn {
-                switch await read(record.source) {
+                switch await read(record.source, homeRegion: state.locationFilter.homeRegion) {
                 case .success(let postings):
                     reads.append((record.source, postings))
                 case .failure(let failure):
@@ -82,7 +82,8 @@ public actor Watcher {
         try await exclusively { try await loadState().sources }
     }
 
-    /// Adds the company board a pasted Greenhouse, Lever or Ashby link points to and reads it
+    /// Adds the Source a pasted link points to (a Greenhouse, Lever or Ashby company board, or
+    /// one of the remote-jobs boards, so a removed one can be added back) and reads it
     /// straight away, so its Postings become its Baseline without notifying. If that read
     /// fails, the next successful read is the Baseline.
     public func addSource(fromLink link: String) async throws -> AddedSource {
@@ -90,7 +91,7 @@ public actor Watcher {
             var state = try await loadState()
             let source = try state.addSource(fromLink: link)
             var readFailure: SourceReadFailure?
-            switch await read(source) {
+            switch await read(source, homeRegion: state.locationFilter.homeRegion) {
             case .success(let postings):
                 let now = clock.now()
                 state.noteSuccessfulRead(of: source.id, at: now)
@@ -176,18 +177,22 @@ public actor Watcher {
         }
     }
 
-    private func read(_ source: Source) async -> Swift.Result<[Posting], SourceReadFailure> {
-        let response: HTTPResponse
-        do {
-            response = try await transport.send(source.kind.request())
-        } catch {
-            return .failure(SourceReadFailure(source: source, reason: .transport(error.localizedDescription)))
+    private func read(_ source: Source, homeRegion: HomeRegion) async -> Swift.Result<[Posting], SourceReadFailure> {
+        var bodies: [Data] = []
+        for request in source.kind.requests(homeRegion: homeRegion) {
+            let response: HTTPResponse
+            do {
+                response = try await transport.send(request)
+            } catch {
+                return .failure(SourceReadFailure(source: source, reason: .transport(error.localizedDescription)))
+            }
+            guard response.isSuccess else {
+                return .failure(SourceReadFailure(source: source, reason: .status(response.status)))
+            }
+            bodies.append(response.body)
         }
-        guard response.isSuccess else {
-            return .failure(SourceReadFailure(source: source, reason: .status(response.status)))
-        }
         do {
-            return .success(try source.kind.postings(from: response.body, of: source))
+            return .success(try source.kind.postings(from: bodies, of: source))
         } catch {
             return .failure(SourceReadFailure(source: source, reason: .unreadable))
         }

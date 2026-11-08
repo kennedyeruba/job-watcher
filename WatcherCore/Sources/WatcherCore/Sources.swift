@@ -2,13 +2,20 @@ import Foundation
 
 /// Adding, removing and turning Sources on and off (spec stories 2–7).
 extension WatcherState {
-    /// Adds the recommended Sources the first time job-watcher runs, keeping any Source
-    /// already present (a store from before Sources were stored has Canonical's Postings).
+    /// Adds each recommended Source the first time job-watcher runs with it, keeping any Source
+    /// already present (a store from before Sources were stored has Canonical's Postings). A
+    /// recommended Source the owner has removed isn't added again.
     mutating func seedRecommendedSourcesIfNeeded() -> Bool {
-        guard !hasSeededSources else { return false }
-        for source in Source.recommended where !sources.contains(where: { $0.id == source.id }) {
+        // Stores from ticket 05 record only that the company boards were seeded.
+        if hasSeededSources, seededSources.isEmpty {
+            seededSources = Set(Source.companyBoards.map(\.id))
+        }
+        let unseeded = Source.recommended.filter { !seededSources.contains($0.id) }
+        guard !unseeded.isEmpty else { return false }
+        for source in unseeded where !sources.contains(where: { $0.id == source.id }) {
             sources.append(SourceRecord(source: source, isOn: true, lastSuccessfulRead: nil))
         }
+        seededSources.formUnion(unseeded.map(\.id))
         hasSeededSources = true
         return true
     }
