@@ -12,6 +12,7 @@ final class AppModel {
     private(set) var isChecking = false
     private(set) var lastCheckFinished: Date?
     private(set) var errorMessage: String?
+    private(set) var roleFilter: RoleFilter = .default
     private(set) var locationFilter: LocationFilter = .default
     let storeProblem: String?
 
@@ -33,10 +34,12 @@ final class AppModel {
         do {
             let remembered = try await watcher.matches()
             let finished = try await watcher.lastCheckFinished()
+            let roles = try await watcher.roleFilter()
             let filter = try await watcher.locationFilter()
             guard version == listVersion else { return }
             matches = remembered
             lastCheckFinished = finished
+            roleFilter = roles
             locationFilter = filter
             AppLog.info("Loaded \(remembered.count) remembered Matches")
         } catch {
@@ -70,6 +73,27 @@ final class AppModel {
         }
     }
 
+    /// Saves new Role Filter keywords (Watcher core tidies them) and shows the Matches they give.
+    func changeRoleFilter(to updated: RoleFilter) {
+        guard updated != roleFilter else { return }
+        roleFilter = updated
+        listVersion += 1
+        Task { await save(updated) }
+    }
+
+    private func save(_ filter: RoleFilter) async {
+        do {
+            try await watcher.setRoleFilter(filter)
+            roleFilter = try await watcher.roleFilter()
+            matches = try await watcher.matches()
+            AppLog.info("Role Filter set to include \(roleFilter.include), exclude \(roleFilter.exclude): \(matches.count) Matches")
+        } catch {
+            errorMessage = "Couldn't save the Role Filter: \(error.localizedDescription)"
+            if let saved = try? await watcher.roleFilter() { roleFilter = saved }
+            AppLog.error("Saving the Role Filter threw: \(error)")
+        }
+    }
+
     /// Applies a change to the Location Filter and shows the Matches it gives.
     func changeLocationFilter(_ change: (inout LocationFilter) -> Void) {
         var updated = locationFilter
@@ -87,6 +111,7 @@ final class AppModel {
             AppLog.info("Location Filter set to \(filter.option.rawValue), Home Region \(filter.homeRegion), no stated location \(filter.countsNoStatedLocation): \(matches.count) Matches")
         } catch {
             errorMessage = "Couldn't save the Location Filter: \(error.localizedDescription)"
+            if let saved = try? await watcher.locationFilter() { locationFilter = saved }
             AppLog.error("Saving the Location Filter threw: \(error)")
         }
     }

@@ -6,7 +6,6 @@ public actor Watcher {
     private let clock: any WallClock
     private let store: any WatcherStore
     private let sources: [Source] = [.canonicalGreenhouse]
-    private let roleFilter: RoleFilter = .default
 
     /// Operations that load, change and save the state run one at a time; otherwise their
     /// awaits would let one overwrite another's save.
@@ -43,7 +42,7 @@ public actor Watcher {
         for read in reads {
             let newPostings = state.record(read.postings, from: read.source, at: now)
             let found = newPostings
-                .filter { state.isMatch($0.posting, roleFilter: roleFilter) }
+                .filter { state.isMatch($0.posting) }
                 .map(Match.init)
             if !found.isEmpty {
                 newMatches += found
@@ -64,7 +63,22 @@ public actor Watcher {
 
     /// Every remembered Match, open or closed, newest first.
     public func matches() async throws -> [Match] {
-        try await store.load().matches(roleFilter: roleFilter)
+        try await store.load().matches()
+    }
+
+    public func roleFilter() async throws -> RoleFilter {
+        try await store.load().roleFilter
+    }
+
+    /// Changes the Role Filter, tidying its keywords; `matches()` reflects it straight away.
+    /// Postings that start matching keep the Read state they were recorded with, and changing
+    /// a filter never notifies.
+    public func setRoleFilter(_ filter: RoleFilter) async throws {
+        await beginExclusive()
+        defer { endExclusive() }
+        var state = try await store.load()
+        state.roleFilter = filter.tidied()
+        try await store.save(state)
     }
 
     public func locationFilter() async throws -> LocationFilter {

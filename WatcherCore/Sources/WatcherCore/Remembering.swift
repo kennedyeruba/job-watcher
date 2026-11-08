@@ -11,7 +11,9 @@ extension WatcherState {
     /// recorded as Read and none of them is new. (An empty first read is more likely a glitch
     /// than an empty board, and taking it as the Baseline would make everything new next time.)
     /// Afterwards an unseen ID is a New Posting, a Posting missing from the read becomes Closed,
-    /// and a Closed Posting that comes back is reopened without being new.
+    /// and a Closed Posting that comes back is reopened without being new. A New Posting that
+    /// isn't a Match is recorded as Read, so if a filter change later makes it match it appears
+    /// as Read (spec story 44).
     mutating func record(_ listed: [Posting], from source: Source, at now: Date) -> [PostingRecord] {
         let isBaseline = !baselinedSources.contains(source.id)
         if isBaseline, listed.isEmpty { return [] }
@@ -30,7 +32,8 @@ extension WatcherState {
                 postings[index].posting = posting
                 postings[index].closedAt = nil
             } else {
-                let record = PostingRecord(posting: posting, firstSeen: now, closedAt: nil, isRead: isBaseline)
+                let record = PostingRecord(
+                    posting: posting, firstSeen: now, closedAt: nil, isRead: isBaseline || !isMatch(posting))
                 postings.append(record)
                 if !isBaseline {
                     newPostings.append(record)
@@ -52,16 +55,16 @@ extension WatcherState {
         }
     }
 
-    /// Whether a Posting is a Match: it passes the Role Filter and the current Location Filter.
-    func isMatch(_ posting: Posting, roleFilter: RoleFilter) -> Bool {
+    /// Whether a Posting is a Match under the current Role Filter and Location Filter.
+    func isMatch(_ posting: Posting) -> Bool {
         roleFilter.accepts(title: posting.title) && locationFilter.accepts(posting)
     }
 
     /// Every remembered Match, newest first. Postings first seen together keep the order their
     /// Source listed them in.
-    func matches(roleFilter: RoleFilter) -> [Match] {
+    func matches() -> [Match] {
         postings.enumerated()
-            .filter { isMatch($0.element.posting, roleFilter: roleFilter) }
+            .filter { isMatch($0.element.posting) }
             .sorted { lhs, rhs in
                 lhs.element.firstSeen != rhs.element.firstSeen
                     ? lhs.element.firstSeen > rhs.element.firstSeen

@@ -50,17 +50,20 @@ public struct WatcherState: Codable, Sendable, Equatable {
     public var baselinedSources: Set<SourceID>
     /// Every Posting seen and not yet purged, open or closed.
     public var postings: [PostingRecord]
+    public var roleFilter: RoleFilter
     public var locationFilter: LocationFilter
 
     public init(
         lastCheckFinished: Date? = nil,
         baselinedSources: Set<SourceID> = [],
         postings: [PostingRecord] = [],
+        roleFilter: RoleFilter = .default,
         locationFilter: LocationFilter = .default
     ) {
         self.lastCheckFinished = lastCheckFinished
         self.baselinedSources = baselinedSources
         self.postings = postings
+        self.roleFilter = roleFilter
         self.locationFilter = locationFilter
     }
 }

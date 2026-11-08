@@ -16,3 +16,8 @@ Spec: `.scratch/job-watcher-v1/spec.md`
 ## Comments
 
 **2026-11-08, agent (from ticket 02's review):** Watcher core stores every New Posting, Match or not, as Unread (`PostingRecord.isRead = false`). When a filter change makes such a Posting start matching, this ticket must show it as Read (spec story 44), so either mark it Read at that point or record non-Matches as Read.
+
+**2026-11-08, agent:** Implemented. The Role Filter is stored with the Location Filter, edited in the settings view's new Role Filter section (comma- or line-separated keywords, Save and Restore Defaults), and tidied in Watcher core (trimmed; blank keywords and exact repeats, ignoring case, removed). Changing either filter re-evaluates stored Postings at once and never notifies. New Postings that aren't Matches are recorded as Read, so they appear as Read if a filter change later makes them match. Postings that stop matching keep their Read state and come back as they were; Hidden state will behave the same way once ticket 10 adds it (ticket 10 should test it).
+- **Not migrated:** Postings recorded before this change that never matched could still be Unread. The owner's store has none: every Check since its Baseline got an identical Canonical response, so no Postings arrived after the Baseline.
+- **For the spec:** a non-matching Posting whose title changes on its Source so that it matches appears silently as Read, because it isn't new by ID (story 25).
+- **Changed:** Return no longer closes Settings (Done lost its default-button shortcut), so Return can be used in the multi-line keyword fields.

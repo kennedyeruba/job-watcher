@@ -1,8 +1,8 @@
 import SwiftUI
 import WatcherCore
 
-/// The Location Filter settings, shown in the popover in place of the list.
-struct LocationSettingsView: View {
+/// The filter settings, shown in the popover in place of the list.
+struct SettingsView: View {
     let model: AppModel
     let done: () -> Void
 
@@ -16,8 +16,27 @@ struct LocationSettingsView: View {
             HStack {
                 Text("Settings").font(.headline)
                 Spacer()
-                Button("Done", action: done).keyboardShortcut(.defaultAction)
+                Button("Done", action: done)
             }
+            ScrollView {
+                settings
+                    .padding(.trailing, 8)
+            }
+            .frame(height: 520)
+        }
+        .padding(12)
+        .frame(width: 380)
+        .onAppear(perform: showSavedSettings)
+        .onChange(of: countsNoStatedLocation) { _, counts in
+            model.changeLocationFilter { $0.countsNoStatedLocation = counts }
+        }
+    }
+
+    private var settings: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            RoleFilterSection(model: model)
+
+            Divider()
 
             Text("Location Filter").font(.subheadline.weight(.semibold))
             VStack(alignment: .leading, spacing: 8) {
@@ -70,12 +89,6 @@ struct LocationSettingsView: View {
                 }
                 .disabled(editedHomeRegion == model.locationFilter.homeRegion)
             }
-        }
-        .padding(12)
-        .frame(width: 380)
-        .onAppear(perform: showSavedSettings)
-        .onChange(of: countsNoStatedLocation) { _, counts in
-            model.changeLocationFilter { $0.countsNoStatedLocation = counts }
         }
     }
 

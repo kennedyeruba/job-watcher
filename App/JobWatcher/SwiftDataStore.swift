@@ -22,6 +22,8 @@ actor SwiftDataStore: WatcherStore {
             lastCheckFinished: watcher?.lastCheckFinished,
             baselinedSources: Set((watcher?.baselinedSourceIDs ?? []).map { SourceID(rawValue: $0) }),
             postings: postings.map(\.record),
+            roleFilter: watcher?.roleFilterJSON
+                .flatMap { try? JSONDecoder().decode(RoleFilter.self, from: $0) } ?? .default,
             locationFilter: watcher?.locationFilterJSON
                 .flatMap { try? JSONDecoder().decode(LocationFilter.self, from: $0) } ?? .default
         )
@@ -44,15 +46,18 @@ actor SwiftDataStore: WatcherStore {
         }
 
         let baselined = updated.baselinedSources.map(\.rawValue).sorted()
+        let roleFilterJSON = try JSONEncoder().encode(updated.roleFilter)
         let locationFilterJSON = try JSONEncoder().encode(updated.locationFilter)
         if let watcher = try modelContext.fetch(FetchDescriptor<StoredWatcherState>()).first {
             watcher.lastCheckFinished = updated.lastCheckFinished
             watcher.baselinedSourceIDs = baselined
+            watcher.roleFilterJSON = roleFilterJSON
             watcher.locationFilterJSON = locationFilterJSON
         } else {
             modelContext.insert(StoredWatcherState(
                 lastCheckFinished: updated.lastCheckFinished,
                 baselinedSourceIDs: baselined,
+                roleFilterJSON: roleFilterJSON,
                 locationFilterJSON: locationFilterJSON
             ))
         }
@@ -131,12 +136,15 @@ final class StoredPosting {
 final class StoredWatcherState {
     var lastCheckFinished: Date?
     var baselinedSourceIDs: [String]
+    /// The Role Filter as JSON. Added in ticket 04; nil means the default.
+    var roleFilterJSON: Data? = nil
     /// The Location Filter as JSON. Added in ticket 03; nil means the default.
     var locationFilterJSON: Data? = nil
 
-    init(lastCheckFinished: Date?, baselinedSourceIDs: [String], locationFilterJSON: Data?) {
+    init(lastCheckFinished: Date?, baselinedSourceIDs: [String], roleFilterJSON: Data?, locationFilterJSON: Data?) {
         self.lastCheckFinished = lastCheckFinished
         self.baselinedSourceIDs = baselinedSourceIDs
+        self.roleFilterJSON = roleFilterJSON
         self.locationFilterJSON = locationFilterJSON
     }
 }

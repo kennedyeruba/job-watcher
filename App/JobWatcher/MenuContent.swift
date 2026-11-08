@@ -8,7 +8,7 @@ struct MenuContent: View {
 
     var body: some View {
         if showingSettings {
-            LocationSettingsView(model: model) { showingSettings = false }
+            SettingsView(model: model) { showingSettings = false }
         } else {
             list
         }
