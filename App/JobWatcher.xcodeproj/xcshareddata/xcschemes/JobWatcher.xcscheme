@@ -111,7 +111,6 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "WatcherCoreTests"
                BuildableName = "WatcherCoreTests"
-               BlueprintName = "WatcherCoreTests"
                ReferencedContainer = "container:../WatcherCore">
             </BuildableReference>
          </TestableReference>

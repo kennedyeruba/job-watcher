@@ -5,7 +5,8 @@
 #   .logs/xcode-build-issues.log  only the error and warning lines from it
 #   .logs/xcode-test.log          the test summary and per-test results (Product > Test)
 # Xcode finishes writing its logs after the post-action starts, so `collect` starts a
-# background waiter and returns straight away; the files appear a few seconds later.
+# background waiter and returns straight away; the files appear seconds (build) to a few
+# minutes (test) later.
 #
 # Usage: xcode-logs.sh start|collect build|test
 set -u
@@ -69,10 +70,10 @@ collect_test_results() {
     {
         echo "# From $result"
         echo "## Summary"
-        xcrun xcresulttool get test-results summary --path "$result" 2>&1
+        xcrun xcresulttool get test-results summary --path "$result" 2>&1 | grep -v '^Warning: unknown environment variable'
         echo
         echo "## Tests"
-        xcrun xcresulttool get test-results tests --path "$result" 2>&1
+        xcrun xcresulttool get test-results tests --path "$result" 2>&1 | grep -v '^Warning: unknown environment variable'
     } >"$logs/xcode-test.log"
 }
 
