@@ -1,0 +1,17 @@
+# 01: Walking skeleton: Check Now on one company board
+
+**What to build:** A native menu-bar app (no Dock icon, macOS 26) backed by a separate Watcher core Swift package, wired end to end for a single hard-coded Source: Canonical's Greenhouse company board. Pressing **Check Now** in the menu makes Watcher core read the board through the injected HTTP transport, turn the response into Postings, apply the default Role Filter (spec stories 31–33), and return the Matches; the menu lists them (title, company, location) and the app shell posts one macOS notification summarising the result. Clicking a Match opens its Posting URL.
+
+This ticket also sets the patterns every later ticket follows: Watcher core's single interface as the test seam with fake transport, clock and store; Swift Testing in the package; and a small **capture script** the owner runs on their Mac to save real Source responses as test fixtures (the agent's network can't reach the job boards). It deliberately proves the riskiest assumptions first: the project builds in Xcode 27.2, and `UNUserNotificationCenter` delivers from the locally ad-hoc-signed build (fall back to a free Personal Team signature if not, and record which in ADR 0001).
+
+**Blocked by:** None (can start immediately)
+
+**Status:** ready-for-agent
+
+- [ ] `swift test` passes in the Watcher core package, with tests driven only through Watcher core's interface
+- [ ] A recorded Greenhouse fixture (captured by the owner with the capture script) yields the expected Postings and Matches in tests
+- [ ] Role Filter tests cover whole-word, case-insensitive matching and the default include/exclude lists
+- [ ] Owner checklist: app builds and runs from Xcode; menu-bar icon appears with no Dock icon; Check Now lists Canonical Matches; a notification appears; clicking a Match opens it in the browser
+- [ ] AGENTS.md notes how to run tests and the capture script
+
+Spec: `.scratch/job-watcher-v1/spec.md`
