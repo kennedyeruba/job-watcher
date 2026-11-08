@@ -1,7 +1,41 @@
 import Foundation
+import Testing
 import WatcherCore
 
-let canonicalBoardURL = URL(string: "https://boards-api.greenhouse.io/v1/boards/canonical/jobs")!
+func greenhouseURL(_ token: String) -> URL {
+    URL(string: "https://boards-api.greenhouse.io/v1/boards/\(token)/jobs")!
+}
+
+func leverURL(_ site: String) -> URL {
+    URL(string: "https://api.lever.co/v0/postings/\(site)?mode=json")!
+}
+
+func ashbyURL(_ board: String) -> URL {
+    URL(string: "https://api.ashbyhq.com/posting-api/job-board/\(board)")!
+}
+
+let canonicalBoardURL = greenhouseURL("canonical")
+
+/// The recommended company boards seeded on first run (spec story 2).
+let seededBoardURLs: [URL] = [
+    canonicalBoardURL, ashbyURL("supabase"), ashbyURL("zapier"), ashbyURL("oyster"), ashbyURL("posthog"),
+    greenhouseURL("automatticcareers"), greenhouseURL("wikimedia"), greenhouseURL("sourcegraph91"),
+]
+
+/// An empty board in each Source kind's format.
+let emptyGreenhouseBoard = Reply.ok(Data(#"{"jobs": [], "meta": {"total": 0}}"#.utf8))
+let emptyAshbyBoard = Reply.ok(Data(#"{"apiVersion": "1", "jobs": []}"#.utf8))
+
+func fixture(_ name: String) throws -> Data {
+    let url = fixturesDirectory.appending(path: name)
+    guard let data = try? Data(contentsOf: url) else {
+        Issue.record("Missing \(url.path). Run scripts/capture-fixtures.sh on the Mac to record it.")
+        throw MissingFixture()
+    }
+    return data
+}
+
+struct MissingFixture: Error {}
 
 /// Directory of recorded Source responses, saved by `scripts/capture-fixtures.sh`.
 let fixturesDirectory = URL(filePath: #filePath)
@@ -46,7 +80,8 @@ enum GreenhouseResponse {
     }
 }
 
-/// A Watcher wired to fakes, with Canonical's Greenhouse board answering `reply`.
+/// A Watcher wired to fakes, with Canonical's Greenhouse board answering `reply` and the other
+/// seeded boards answering empty.
 struct Harness {
     let transport: FakeTransport
     let clock: FakeClock
@@ -54,7 +89,12 @@ struct Harness {
     let watcher: Watcher
 
     init(canonical reply: Reply, store: FakeStore = FakeStore()) {
-        transport = FakeTransport([canonicalBoardURL: reply])
+        var replies: [URL: Reply] = [:]
+        for url in seededBoardURLs {
+            replies[url] = url.host == "api.ashbyhq.com" ? emptyAshbyBoard : emptyGreenhouseBoard
+        }
+        replies[canonicalBoardURL] = reply
+        transport = FakeTransport(replies)
         clock = FakeClock(Date(timeIntervalSince1970: 1_794_000_000))
         self.store = store
         watcher = Watcher(transport: transport, clock: clock, store: store)

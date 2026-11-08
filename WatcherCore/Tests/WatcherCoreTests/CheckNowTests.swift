@@ -9,7 +9,7 @@ struct CheckNowTests {
 
         _ = try await harness.watcher.checkNow()
 
-        #expect(harness.transport.sent.map(\.url) == [canonicalBoardURL])
+        #expect(harness.transport.sent.map(\.url).contains(canonicalBoardURL))
     }
 
     @Test func remembersPostingsThatPassTheRoleFilterAsMatches() async throws {

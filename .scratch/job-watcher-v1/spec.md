@@ -119,7 +119,7 @@ job-watcher is a small native menu-bar app on my Mac. It reads a set of Sources 
 - **Source kinds** (see ADR 0002). Each one maps a raw response to Postings with a stable ID, title, company, location text plus any structured location fields, the Posting's URL, and optional full text:
   - **Greenhouse** company board: the public job board API, keyed by `id`.
   - **Lever** company board: the public postings API, keyed by `id`.
-  - **Ashby** company board: the public job board API. There is no documented ID, so the Posting's URL is the key.
+  - **Ashby** company board: the public job board API, keyed by the job's `id`. The API doesn't document it, but returns a stable one (checked 2026-11-08); the Posting's URL is the fallback key, since it changes if the company renames its board.
   - **We Work Remotely:** the programming RSS feeds, keyed by RSS guid or link.
   - **Remote OK:** the JSON feed with a development tag. It must link back to Remote OK.
   - **Remotive:** the API's software-development category, keyed by `id`.

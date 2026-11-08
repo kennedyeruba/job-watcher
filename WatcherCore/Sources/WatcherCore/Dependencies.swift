@@ -46,6 +46,10 @@ public struct SystemClock: WallClock {
 /// keep `postings` in the order given.
 public struct WatcherState: Codable, Sendable, Equatable {
     public var lastCheckFinished: Date?
+    /// The Sources being watched, in the order they were added.
+    public var sources: [SourceRecord]
+    /// Whether the recommended Sources have been added; they're added on first run only.
+    public var hasSeededSources: Bool
     /// Sources whose Baseline has been recorded.
     public var baselinedSources: Set<SourceID>
     /// Every Posting seen and not yet purged, open or closed.
@@ -55,12 +59,16 @@ public struct WatcherState: Codable, Sendable, Equatable {
 
     public init(
         lastCheckFinished: Date? = nil,
+        sources: [SourceRecord] = [],
+        hasSeededSources: Bool = false,
         baselinedSources: Set<SourceID> = [],
         postings: [PostingRecord] = [],
         roleFilter: RoleFilter = .default,
         locationFilter: LocationFilter = .default
     ) {
         self.lastCheckFinished = lastCheckFinished
+        self.sources = sources
+        self.hasSeededSources = hasSeededSources
         self.baselinedSources = baselinedSources
         self.postings = postings
         self.roleFilter = roleFilter

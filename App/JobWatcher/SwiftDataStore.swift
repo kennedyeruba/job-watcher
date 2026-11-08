@@ -18,8 +18,13 @@ actor SwiftDataStore: WatcherStore {
     func load() throws -> WatcherState {
         let postings = try modelContext.fetch(FetchDescriptor<StoredPosting>(sortBy: [SortDescriptor(\.order)]))
         let watcher = try modelContext.fetch(FetchDescriptor<StoredWatcherState>()).first
+        // Unreadable Sources must fail the load: treating them as none would save an empty list
+        // over them.
+        let sources = try watcher?.sourcesJSON.map { try JSONDecoder().decode([SourceRecord].self, from: $0) } ?? []
         return WatcherState(
             lastCheckFinished: watcher?.lastCheckFinished,
+            sources: sources,
+            hasSeededSources: watcher?.hasSeededSources ?? false,
             baselinedSources: Set((watcher?.baselinedSourceIDs ?? []).map { SourceID(rawValue: $0) }),
             postings: postings.map(\.record),
             roleFilter: watcher?.roleFilterJSON
@@ -46,17 +51,22 @@ actor SwiftDataStore: WatcherStore {
         }
 
         let baselined = updated.baselinedSources.map(\.rawValue).sorted()
+        let sourcesJSON = try JSONEncoder().encode(updated.sources)
         let roleFilterJSON = try JSONEncoder().encode(updated.roleFilter)
         let locationFilterJSON = try JSONEncoder().encode(updated.locationFilter)
         if let watcher = try modelContext.fetch(FetchDescriptor<StoredWatcherState>()).first {
             watcher.lastCheckFinished = updated.lastCheckFinished
             watcher.baselinedSourceIDs = baselined
+            watcher.sourcesJSON = sourcesJSON
+            watcher.hasSeededSources = updated.hasSeededSources
             watcher.roleFilterJSON = roleFilterJSON
             watcher.locationFilterJSON = locationFilterJSON
         } else {
             modelContext.insert(StoredWatcherState(
                 lastCheckFinished: updated.lastCheckFinished,
                 baselinedSourceIDs: baselined,
+                sourcesJSON: sourcesJSON,
+                hasSeededSources: updated.hasSeededSources,
                 roleFilterJSON: roleFilterJSON,
                 locationFilterJSON: locationFilterJSON
             ))
@@ -76,6 +86,8 @@ final class StoredPosting {
     var location: String
     /// Added in ticket 03, optional so older stores migrate; nil until the Posting is listed again.
     var locations: [String]? = nil
+    /// Added in ticket 05; the Source's remote flag, nil when it has none.
+    var isRemote: Bool? = nil
     var url: URL
     var firstSeen: Date
     var closedAt: Date?
@@ -91,6 +103,7 @@ final class StoredPosting {
         company = record.posting.company
         location = record.posting.location
         locations = record.posting.locations
+        isRemote = record.posting.isRemote
         url = record.posting.url
         firstSeen = record.firstSeen
         closedAt = record.closedAt
@@ -107,6 +120,7 @@ final class StoredPosting {
         company = record.posting.company
         location = record.posting.location
         locations = record.posting.locations
+        isRemote = record.posting.isRemote
         url = record.posting.url
         firstSeen = record.firstSeen
         closedAt = record.closedAt
@@ -123,6 +137,7 @@ final class StoredPosting {
                 company: company,
                 location: location,
                 locations: locations ?? [],
+                isRemote: isRemote,
                 url: url
             ),
             firstSeen: firstSeen,
@@ -136,14 +151,23 @@ final class StoredPosting {
 final class StoredWatcherState {
     var lastCheckFinished: Date?
     var baselinedSourceIDs: [String]
+    /// The Sources as JSON. Added in ticket 05; nil means none yet.
+    var sourcesJSON: Data? = nil
+    /// Added in ticket 05; nil means the recommended Sources haven't been seeded.
+    var hasSeededSources: Bool? = nil
     /// The Role Filter as JSON. Added in ticket 04; nil means the default.
     var roleFilterJSON: Data? = nil
     /// The Location Filter as JSON. Added in ticket 03; nil means the default.
     var locationFilterJSON: Data? = nil
 
-    init(lastCheckFinished: Date?, baselinedSourceIDs: [String], roleFilterJSON: Data?, locationFilterJSON: Data?) {
+    init(
+        lastCheckFinished: Date?, baselinedSourceIDs: [String], sourcesJSON: Data?, hasSeededSources: Bool?,
+        roleFilterJSON: Data?, locationFilterJSON: Data?
+    ) {
         self.lastCheckFinished = lastCheckFinished
         self.baselinedSourceIDs = baselinedSourceIDs
+        self.sourcesJSON = sourcesJSON
+        self.hasSeededSources = hasSeededSources
         self.roleFilterJSON = roleFilterJSON
         self.locationFilterJSON = locationFilterJSON
     }

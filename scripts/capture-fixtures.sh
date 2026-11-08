@@ -13,6 +13,11 @@ mkdir -p "$repo/.logs" "$fixtures_dir"
 # <fixture file>|<Source URL>. Later tickets add a line per Source kind.
 fixtures=(
     "greenhouse-canonical.json|https://boards-api.greenhouse.io/v1/boards/canonical/jobs"
+    "lever-leverdemo.json|https://api.lever.co/v0/postings/leverdemo?mode=json"
+    "lever-spotify.json|https://api.lever.co/v0/postings/spotify?mode=json"
+    "ashby-supabase.json|https://api.ashbyhq.com/posting-api/job-board/supabase"
+    "ashby-zapier.json|https://api.ashbyhq.com/posting-api/job-board/zapier"
+    "ashby-duck-duck-go.json|https://api.ashbyhq.com/posting-api/job-board/duck-duck-go"
 )
 
 main() {

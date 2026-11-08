@@ -12,6 +12,9 @@ final class AppModel {
     private(set) var isChecking = false
     private(set) var lastCheckFinished: Date?
     private(set) var errorMessage: String?
+    private(set) var sources: [SourceRecord] = []
+    private(set) var isAddingSource = false
+    private(set) var addSourceMessage: String?
     private(set) var roleFilter: RoleFilter = .default
     private(set) var locationFilter: LocationFilter = .default
     let storeProblem: String?
@@ -34,11 +37,13 @@ final class AppModel {
         do {
             let remembered = try await watcher.matches()
             let finished = try await watcher.lastCheckFinished()
+            let watched = try await watcher.sources()
             let roles = try await watcher.roleFilter()
             let filter = try await watcher.locationFilter()
             guard version == listVersion else { return }
             matches = remembered
             lastCheckFinished = finished
+            sources = watched
             roleFilter = roles
             locationFilter = filter
             AppLog.info("Loaded \(remembered.count) remembered Matches")
@@ -60,6 +65,7 @@ final class AppModel {
             }
             listVersion += 1
             matches = try await watcher.matches()
+            sources = try await watcher.sources()
             sourcesNotRead = result.sourcesNotRead
             lastCheckFinished = result.finishedAt
             errorMessage = nil
@@ -70,6 +76,64 @@ final class AppModel {
         } catch {
             errorMessage = "Check failed: \(error.localizedDescription)"
             AppLog.error("Check Now threw: \(error)")
+        }
+    }
+
+    /// Adds the company board a pasted link points to; Watcher core reads it straight away.
+    /// Returns whether it was added.
+    func addSource(fromLink link: String) async -> Bool {
+        isAddingSource = true
+        defer { isAddingSource = false }
+        addSourceMessage = nil
+        do {
+            let added = try await watcher.addSource(fromLink: link)
+            listVersion += 1
+            sources = try await watcher.sources()
+            matches = try await watcher.matches()
+            if let failure = added.readFailure {
+                addSourceMessage = "Added \(added.source.name), but \(failure.message.prefix(1).lowercased() + failure.message.dropFirst()). It will be read again on the next Check."
+                AppLog.error("Added Source \(added.source.name) from \(link); first read failed: \(failure.message)")
+            } else {
+                addSourceMessage = "Added \(added.source.name)."
+                AppLog.info("Added Source \(added.source.name) (\(added.source.kind.name)) from \(link)")
+            }
+            return true
+        } catch let error as AddSourceError {
+            addSourceMessage = error.message
+            AppLog.info("Refused Source link \(link): \(error.message)")
+            return false
+        } catch {
+            addSourceMessage = "Couldn't add the Source: \(error.localizedDescription)"
+            AppLog.error("Adding a Source threw: \(error)")
+            return false
+        }
+    }
+
+    func removeSource(_ id: SourceID) {
+        listVersion += 1
+        Task {
+            do {
+                try await watcher.removeSource(id)
+                sources = try await watcher.sources()
+                matches = try await watcher.matches()
+                AppLog.info("Removed Source \(id.rawValue)")
+            } catch {
+                errorMessage = "Couldn't remove the Source: \(error.localizedDescription)"
+                AppLog.error("Removing a Source threw: \(error)")
+            }
+        }
+    }
+
+    func setSource(_ id: SourceID, isOn: Bool) {
+        Task {
+            do {
+                try await watcher.setSource(id, isOn: isOn)
+                sources = try await watcher.sources()
+                AppLog.info("Turned Source \(id.rawValue) \(isOn ? "on" : "off")")
+            } catch {
+                errorMessage = "Couldn't change the Source: \(error.localizedDescription)"
+                AppLog.error("Turning a Source on or off threw: \(error)")
+            }
         }
     }
 

@@ -5,10 +5,9 @@ public actor Watcher {
     private let transport: any HTTPTransport
     private let clock: any WallClock
     private let store: any WatcherStore
-    private let sources: [Source] = [.canonicalGreenhouse]
 
-    /// Operations that load, change and save the state run one at a time; otherwise their
-    /// awaits would let one overwrite another's save.
+    /// Operations run one at a time; otherwise their awaits would let one overwrite another's
+    /// save.
     private var isBusy = false
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
@@ -18,85 +17,147 @@ public actor Watcher {
         self.store = store
     }
 
-    /// Reads every Source, remembers what it found and returns the new Matches and the
-    /// notifications to send. A Source that can't be read is reported in the result, keeps its
-    /// Postings as they were and doesn't stop the others; only a store failure throws.
+    // MARK: Checks
+
+    /// Reads every Source that is on, remembers what it found and returns the new Matches and
+    /// the notifications to send. A Source that can't be read is reported in the result, keeps
+    /// its Postings as they were and doesn't stop the others; only a store failure throws.
     public func checkNow() async throws -> CheckResult {
-        await beginExclusive()
-        defer { endExclusive() }
-        var reads: [(source: Source, postings: [Posting])] = []
-        var failures: [SourceReadFailure] = []
-        for source in sources {
-            switch await read(source) {
-            case .success(let postings):
-                reads.append((source, postings))
-            case .failure(let failure):
-                failures.append(failure)
+        try await exclusively {
+            var state = try await loadState()
+            var reads: [(source: Source, postings: [Posting])] = []
+            var failures: [SourceReadFailure] = []
+            for record in state.sources where record.isOn {
+                switch await read(record.source) {
+                case .success(let postings):
+                    reads.append((record.source, postings))
+                case .failure(let failure):
+                    failures.append(failure)
+                }
             }
-        }
 
-        let now = clock.now()
-        var state = try await store.load()
-        var newMatches: [Match] = []
-        var sourcesWithNewMatches: [String] = []
-        for read in reads {
-            let newPostings = state.record(read.postings, from: read.source, at: now)
-            let found = newPostings
-                .filter { state.isMatch($0.posting) }
-                .map(Match.init)
-            if !found.isEmpty {
-                newMatches += found
-                sourcesWithNewMatches.append(read.source.name)
+            let now = clock.now()
+            var newMatches: [Match] = []
+            var sourcesWithNewMatches: [String] = []
+            for read in reads {
+                state.noteSuccessfulRead(of: read.source.id, at: now)
+                let newPostings = state.record(read.postings, from: read.source, at: now)
+                let found = newPostings
+                    .filter { state.isMatch($0.posting) }
+                    .map(Match.init)
+                if !found.isEmpty {
+                    newMatches += found
+                    sourcesWithNewMatches.append(read.source.name)
+                }
             }
-        }
-        state.purgeClosedPostings(at: now)
-        state.lastCheckFinished = now
-        try await store.save(state)
+            state.purgeClosedPostings(at: now)
+            state.lastCheckFinished = now
+            try await store.save(state)
 
-        return CheckResult(
-            newMatches: newMatches,
-            notifications: CheckNotification.forNewMatches(newMatches, sourceNames: sourcesWithNewMatches),
-            sourcesNotRead: failures,
-            finishedAt: now
-        )
+            return CheckResult(
+                newMatches: newMatches,
+                notifications: CheckNotification.forNewMatches(newMatches, sourceNames: sourcesWithNewMatches),
+                sourcesNotRead: failures,
+                finishedAt: now
+            )
+        }
     }
+
+    /// When the most recent Check finished, if one ever has.
+    public func lastCheckFinished() async throws -> Date? {
+        try await exclusively { try await loadState().lastCheckFinished }
+    }
+
+    // MARK: Matches
 
     /// Every remembered Match, open or closed, newest first.
     public func matches() async throws -> [Match] {
-        try await store.load().matches()
+        try await exclusively { try await loadState().matches() }
     }
 
+    // MARK: Sources
+
+    /// The Sources being watched, in the order they were added.
+    public func sources() async throws -> [SourceRecord] {
+        try await exclusively { try await loadState().sources }
+    }
+
+    /// Adds the company board a pasted Greenhouse, Lever or Ashby link points to and reads it
+    /// straight away, so its Postings become its Baseline without notifying. If that read
+    /// fails, the next successful read is the Baseline.
+    public func addSource(fromLink link: String) async throws -> AddedSource {
+        try await exclusively {
+            var state = try await loadState()
+            let source = try state.addSource(fromLink: link)
+            var readFailure: SourceReadFailure?
+            switch await read(source) {
+            case .success(let postings):
+                let now = clock.now()
+                state.noteSuccessfulRead(of: source.id, at: now)
+                _ = state.record(postings, from: source, at: now)
+            case .failure(let failure):
+                readFailure = failure
+            }
+            try await store.save(state)
+            return AddedSource(source: source, readFailure: readFailure)
+        }
+    }
+
+    /// Removes a Source and its Matches.
+    public func removeSource(_ id: SourceID) async throws {
+        try await changeState { $0.removeSource(id) }
+    }
+
+    /// Turns a Source on or off. A Source that is off isn't read but keeps its Matches.
+    public func setSource(_ id: SourceID, isOn: Bool) async throws {
+        try await changeState { $0.setSource(id, isOn: isOn) }
+    }
+
+    // MARK: Filters
+
     public func roleFilter() async throws -> RoleFilter {
-        try await store.load().roleFilter
+        try await exclusively { try await loadState().roleFilter }
     }
 
     /// Changes the Role Filter, tidying its keywords; `matches()` reflects it straight away.
     /// Postings that start matching keep the Read state they were recorded with, and changing
     /// a filter never notifies.
     public func setRoleFilter(_ filter: RoleFilter) async throws {
-        await beginExclusive()
-        defer { endExclusive() }
-        var state = try await store.load()
-        state.roleFilter = filter.tidied()
-        try await store.save(state)
+        try await changeState { $0.roleFilter = filter.tidied() }
     }
 
     public func locationFilter() async throws -> LocationFilter {
-        try await store.load().locationFilter
+        try await exclusively { try await loadState().locationFilter }
     }
 
     /// Changes the Location Filter; `matches()` reflects it straight away.
     public func setLocationFilter(_ filter: LocationFilter) async throws {
-        await beginExclusive()
-        defer { endExclusive() }
-        var state = try await store.load()
-        state.locationFilter = filter
-        try await store.save(state)
+        try await changeState { $0.locationFilter = filter }
     }
 
-    /// When the most recent Check finished, if one ever has.
-    public func lastCheckFinished() async throws -> Date? {
-        try await store.load().lastCheckFinished
+    // MARK: Internals
+
+    /// Loads the state, adding the recommended Sources on first run.
+    private func loadState() async throws -> WatcherState {
+        var state = try await store.load()
+        if state.seedRecommendedSourcesIfNeeded() {
+            try await store.save(state)
+        }
+        return state
+    }
+
+    private func changeState(_ change: (inout WatcherState) -> Void) async throws {
+        try await exclusively {
+            var state = try await loadState()
+            change(&state)
+            try await store.save(state)
+        }
+    }
+
+    private func exclusively<Result: Sendable>(_ operation: () async throws -> Result) async throws -> Result {
+        await beginExclusive()
+        defer { endExclusive() }
+        return try await operation()
     }
 
     private func beginExclusive() async {
@@ -115,7 +176,7 @@ public actor Watcher {
         }
     }
 
-    private func read(_ source: Source) async -> Result<[Posting], SourceReadFailure> {
+    private func read(_ source: Source) async -> Swift.Result<[Posting], SourceReadFailure> {
         let response: HTTPResponse
         do {
             response = try await transport.send(source.kind.request())

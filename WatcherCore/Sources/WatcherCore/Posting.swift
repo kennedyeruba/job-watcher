@@ -17,11 +17,14 @@ public struct Posting: Hashable, Sendable, Codable, Identifiable {
     public let location: String
     /// The Posting's locations, one per place it is open to, which the Location Filter judges.
     public let locations: [String]
+    /// The Source's own remote flag, where it has one (Lever's workplace type, Ashby's
+    /// `isRemote`); nil when the Source doesn't say.
+    public let isRemote: Bool?
     public let url: URL
 
     public init(
         sourceID: SourceID, postingID: String, title: String, company: String,
-        location: String, locations: [String], url: URL
+        location: String, locations: [String], isRemote: Bool? = nil, url: URL
     ) {
         self.sourceID = sourceID
         self.postingID = postingID
@@ -29,6 +32,7 @@ public struct Posting: Hashable, Sendable, Codable, Identifiable {
         self.company = company
         self.location = location
         self.locations = locations
+        self.isRemote = isRemote
         self.url = url
     }
 

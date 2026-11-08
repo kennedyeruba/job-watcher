@@ -4,13 +4,17 @@ import WatcherCore
 
 struct MenuContent: View {
     let model: AppModel
-    @State private var showingSettings = false
+    @State private var screen = Screen.list
+
+    private enum Screen {
+        case list, sources, settings
+    }
 
     var body: some View {
-        if showingSettings {
-            SettingsView(model: model) { showingSettings = false }
-        } else {
-            list
+        switch screen {
+        case .list: list
+        case .sources: SourcesView(model: model) { screen = .list }
+        case .settings: SettingsView(model: model) { screen = .list }
         }
     }
 
@@ -27,7 +31,14 @@ struct MenuContent: View {
                 }
                 .disabled(model.isChecking)
                 Button {
-                    showingSettings = true
+                    screen = .sources
+                } label: {
+                    Image(systemName: "building.2")
+                }
+                .buttonStyle(.borderless)
+                .help("Sources")
+                Button {
+                    screen = .settings
                 } label: {
                     Image(systemName: "gearshape")
                 }

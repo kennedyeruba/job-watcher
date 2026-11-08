@@ -13,3 +13,11 @@
 - [ ] Owner checklist: paste a real board link and see it added and checked; the Sources view shows the eight seeded boards
 
 Spec: `.scratch/job-watcher-v1/spec.md`
+
+## Comments
+
+**2026-11-08, agent:** Implemented. Sources are stored with an on/off switch and their last successful read. The eight recommended boards are seeded on first run, and an existing store keeps Canonical's Baseline. Lever and Ashby are new Source kinds; their remote flags count under Any remote. Adding a link reads that board straight away and records its Baseline; no full Check runs. A Sources screen in the popover lists the boards and adds, turns off and removes them. Decisions:
+- **Ashby key:** the job's `id`, not its URL (the spec has been updated). The API returns a stable `id`, and the URL would change if a company renamed its board, which would make every role look new.
+- **Not recognised:** EU-hosted Lever and Greenhouse links are refused with their own message, because their APIs are on other hosts. Company career pages with `gh_jid` or `ashby_jid` are refused as unsupported links, since no board name can be read from them.
+- Sources added by link are named from their token ("duck-duck-go" becomes "Duck Duck Go"); there's no renaming yet.
+- Recorded fixtures (captured 2026-11-08) give these Matches under the default filter: Supabase 27, Zapier 2, DuckDuckGo 1, Spotify 0 (14 under Any remote), Lever's demo board 0 (1 under Any remote).

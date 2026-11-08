@@ -10,6 +10,13 @@ public struct CheckResult: Sendable {
     public let finishedAt: Date
 }
 
+/// A Source just added from a link, and why its first read failed if it did.
+public struct AddedSource: Sendable {
+    public let source: Source
+    /// Nil when the first read succeeded and recorded the Baseline.
+    public let readFailure: SourceReadFailure?
+}
+
 /// A Source that could not be read during a Check.
 public struct SourceReadFailure: Error, Sendable, Equatable {
     public enum Reason: Sendable, Equatable {

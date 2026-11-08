@@ -45,12 +45,13 @@ public struct LocationFilter: Codable, Sendable, Hashable {
     func accepts(_ posting: Posting) -> Bool {
         if option == .anywhere { return true }
         let locations = Self.locationTexts(of: posting).map { JudgedLocation($0, homeRegion: homeRegion) }
+        // A remote flag on its own states no place, so it doesn't make a location stated.
         guard locations.contains(where: { $0.isStated }) else { return countsNoStatedLocation }
         switch option {
         case .anywhere:
             return true
         case .anyRemote:
-            return locations.contains { $0.saysRemote || $0.isWorldwide }
+            return posting.isRemote == true || locations.contains { $0.saysRemote || $0.isWorldwide }
         case .openToMyRegion:
             return locations.contains { $0.isStated && $0.isOpenToHomeRegion }
         }
