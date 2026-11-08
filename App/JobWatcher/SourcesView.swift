@@ -50,7 +50,7 @@ struct SourcesView: View {
                     }
                 }
             }
-            .frame(height: min(CGFloat(max(model.sources.count, 1)) * 44, 400))
+            .frame(height: min(CGFloat(max(model.sources.count, 1)) * 60, 420))
         }
         .padding(12)
         .frame(width: 380)
@@ -97,6 +97,13 @@ private struct SourceRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.source.name)
                     .foregroundStyle(record.isOn ? .primary : .secondary)
+                Link(destination: record.source.kind.pageURL) {
+                    Text(pageText)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .font(.caption)
+                .help("Open \(record.source.name)'s jobs page")
                 Text(detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -109,6 +116,12 @@ private struct SourceRow: View {
             .help("Remove \(record.source.name)")
         }
         .padding(.vertical, 4)
+    }
+
+    /// The page's address without "https://".
+    private var pageText: String {
+        let url = record.source.kind.pageURL
+        return (url.host() ?? "") + url.path()
     }
 
     private var detail: String {

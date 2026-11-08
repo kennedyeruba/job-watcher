@@ -20,6 +20,24 @@ public enum SourceKind: Hashable, Sendable, Codable {
         }
     }
 
+    /// The company's public jobs page on its board system, for the owner to open.
+    public var pageURL: URL {
+        var components = URLComponents()
+        components.scheme = "https"
+        switch self {
+        case .greenhouse(let boardToken):
+            components.host = "job-boards.greenhouse.io"
+            components.path = "/\(boardToken)"
+        case .lever(let site):
+            components.host = "jobs.lever.co"
+            components.path = "/\(site)"
+        case .ashby(let boardName):
+            components.host = "jobs.ashbyhq.com"
+            components.path = "/\(boardName)"
+        }
+        return components.url!
+    }
+
     /// The company's identifier on its board system.
     var token: String {
         switch self {

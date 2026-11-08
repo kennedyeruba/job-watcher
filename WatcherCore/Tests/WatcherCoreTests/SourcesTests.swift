@@ -29,6 +29,20 @@ struct SourcesTests {
         #expect(sources.allSatisfy { $0.isOn && $0.lastSuccessfulRead == nil })
     }
 
+    @Test func eachSourceHasItsPublicJobsPage() async throws {
+        let harness = Harness(canonicalLists: [])
+        _ = try await harness.watcher.addSource(fromLink: "https://api.lever.co/v0/postings/acme?mode=json")
+
+        let pages = try await harness.watcher.sources().map(\.source.kind.pageURL.absoluteString)
+
+        #expect(pages == [
+            "https://job-boards.greenhouse.io/canonical", "https://jobs.ashbyhq.com/supabase",
+            "https://jobs.ashbyhq.com/zapier", "https://jobs.ashbyhq.com/oyster", "https://jobs.ashbyhq.com/posthog",
+            "https://job-boards.greenhouse.io/automatticcareers", "https://job-boards.greenhouse.io/wikimedia",
+            "https://job-boards.greenhouse.io/sourcegraph91", "https://jobs.lever.co/acme",
+        ])
+    }
+
     @Test func seedingHappensOnFirstRunOnly() async throws {
         let harness = Harness(canonicalLists: [])
         let supabase = try #require(try await harness.watcher.sources().first { $0.source.name == "Supabase" })
