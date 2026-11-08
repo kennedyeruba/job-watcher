@@ -1,6 +1,6 @@
 import WatcherCore
 
-/// Keeps Watcher core's state for this launch only. Ticket 02 replaces it with SwiftData.
+/// Keeps Watcher core's state for this launch only; the fallback when SwiftData can't open.
 actor MemoryStore: WatcherStore {
     private var state = WatcherState()
 

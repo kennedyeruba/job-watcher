@@ -17,3 +17,10 @@ Spec: `.scratch/job-watcher-v1/spec.md`
 ## Comments
 
 **2026-11-08, agent (from ticket 01):** Right now, clicking a summary notification only calls `NSApp.activate()`, which does nothing visible for a menu-bar app; the owner confirmed nothing appears. SwiftUI's `MenuBarExtra` has no public API to open its window from code, so "click opens the list" (story 49) needs a decision. Options: drive the status item from AppKit (`NSStatusItem` plus an `NSPopover` that hosts the SwiftUI list, opened from the click handler), or open the list as a separate SwiftUI `Window` scene with `openWindow`.
+
+**2026-11-08, agent:** The owner chose the AppKit popover (recorded in ADR 0001). Implemented:
+- Watcher core keeps every Posting it has seen as a `PostingRecord` in `WatcherState`. A Source's first successful read is its Baseline (recorded as Read, no notification). A Check finds New Postings by unseen ID, closes missing ones, reopens returning ones and purges them 30 days after closing. It returns `newMatches` and `notifications` (single, summary or none). `Watcher.matches()` lists remembered Matches, newest first.
+- The app shell persists through `SwiftDataStore` at `~/Library/Application Support/job-watcher/JobWatcher.store`, loads the list at launch, and opens the list popover when a summary notification is clicked.
+- A failed read neither closes Postings nor counts as the Baseline.
+- Owner checklist, to run after `scripts/check.sh` passes: the first Check Now sends no notification and lists Canonical's Matches as Read; a second Check Now sends none; quitting and relaunching keeps the list; clicking a summary notification opens the list. A summary needs real new Postings on Canonical, so it may not be testable on demand.
+- Review fixes: notifications are delivered before the list refreshes; an empty first read is not taken as the Baseline (test added); clicking the icon while the list is open closes it. Noted for later tickets: non-Match Postings are stored Unread (ticket 04), and overlapping Checks aren't serialized (ticket 08). A purged Posting that reappears counts as new and notifies; the spec only says a *Closed* Posting reopens silently.

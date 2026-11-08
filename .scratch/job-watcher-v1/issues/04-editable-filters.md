@@ -12,3 +12,7 @@
 - [ ] Owner checklist: edit keywords in settings and see the list update immediately
 
 Spec: `.scratch/job-watcher-v1/spec.md`
+
+## Comments
+
+**2026-11-08, agent (from ticket 02's review):** Watcher core stores every New Posting, Match or not, as Unread (`PostingRecord.isRead = false`). When a filter change makes such a Posting start matching, this ticket must show it as Read (spec story 44), so either mark it Read at that point or record non-Matches as Read.

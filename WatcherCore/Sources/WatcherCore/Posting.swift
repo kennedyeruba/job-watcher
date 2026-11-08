@@ -7,7 +7,7 @@ public struct PostingIdentity: Hashable, Sendable {
 }
 
 /// One job listed on a Source.
-public struct Posting: Hashable, Sendable, Identifiable {
+public struct Posting: Hashable, Sendable, Codable, Identifiable {
     public let sourceID: SourceID
     /// The Source's own ID for this Posting.
     public let postingID: String
@@ -17,6 +17,15 @@ public struct Posting: Hashable, Sendable, Identifiable {
     public let location: String
     public let url: URL
 
+    public init(sourceID: SourceID, postingID: String, title: String, company: String, location: String, url: URL) {
+        self.sourceID = sourceID
+        self.postingID = postingID
+        self.title = title
+        self.company = company
+        self.location = location
+        self.url = url
+    }
+
     public var id: PostingIdentity { PostingIdentity(sourceID: sourceID, postingID: postingID) }
 
     /// "Company · Location", leaving out the location when the Posting states none.
@@ -25,9 +34,36 @@ public struct Posting: Hashable, Sendable, Identifiable {
     }
 }
 
+/// What job-watcher remembers about one Posting it has seen. Stores persist these as they are.
+public struct PostingRecord: Codable, Sendable, Equatable {
+    public var posting: Posting
+    public var firstSeen: Date
+    /// When the Posting disappeared from its Source, making it a Closed Posting; nil while open.
+    public var closedAt: Date?
+    public var isRead: Bool
+
+    public init(posting: Posting, firstSeen: Date, closedAt: Date?, isRead: Bool) {
+        self.posting = posting
+        self.firstSeen = firstSeen
+        self.closedAt = closedAt
+        self.isRead = isRead
+    }
+}
+
 /// A Posting that passes the Role Filter (and, from ticket 03, the Location Filter).
 public struct Match: Hashable, Sendable, Identifiable {
     public let posting: Posting
+    public let firstSeen: Date
+    /// Whether the Posting has disappeared from its Source (a Closed Posting).
+    public let isClosed: Bool
+    public let isRead: Bool
 
     public var id: PostingIdentity { posting.id }
+
+    init(_ record: PostingRecord) {
+        posting = record.posting
+        firstSeen = record.firstSeen
+        isClosed = record.closedAt != nil
+        isRead = record.isRead
+    }
 }

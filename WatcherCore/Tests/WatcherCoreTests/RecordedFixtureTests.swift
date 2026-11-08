@@ -15,22 +15,23 @@ struct RecordedFixtureTests {
         let harness = Harness(canonical: .ok(body))
 
         let result = try await harness.watcher.checkNow()
+        let matches = try await harness.watcher.matches()
 
         #expect(result.sourcesNotRead.isEmpty)
-        #expect(result.matches.count == 108)
-        #expect(Set(result.matches.map(\.posting.postingID)).count == 108)
+        #expect(result.notifications.isEmpty, "the first Check is the Baseline")
+        #expect(matches.count == 108)
+        #expect(Set(matches.map(\.posting.postingID)).count == 108)
+        #expect(matches.allSatisfy(\.isRead))
 
-        let alliances = try #require(result.matches.first { $0.posting.postingID == "3433732" })
+        let alliances = try #require(matches.first { $0.posting.postingID == "3433732" })
         #expect(alliances.posting.title == "Alliances Field Engineer")
         #expect(alliances.posting.company == "Canonical")
         #expect(alliances.posting.location == "Home based - Worldwide")
         #expect(alliances.posting.url == URL(string: "https://job-boards.greenhouse.io/canonical/jobs/3433732"))
 
-        let matchedIDs = Set(result.matches.map(\.posting.postingID))
+        let matchedIDs = Set(matches.map(\.posting.postingID))
         #expect(!matchedIDs.contains("6448444"), "Associate Linux Support Engineer: excluded by 'support engineer'")
         #expect(!matchedIDs.contains("5569916"), "Accountant: no include term")
         #expect(!matchedIDs.contains("5798264"), "Business Services Team Manager: excluded by 'manager'")
-
-        #expect(result.notification.title == "108 matching roles · 1 Source")
     }
 }

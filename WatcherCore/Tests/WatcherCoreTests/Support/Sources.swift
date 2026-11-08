@@ -46,7 +46,7 @@ enum GreenhouseResponse {
     }
 }
 
-/// A Watcher wired to fakes, with Canonical's board answering `reply`.
+/// A Watcher wired to fakes, with Canonical's Greenhouse board answering `reply`.
 struct Harness {
     let transport: FakeTransport
     let clock: FakeClock
@@ -59,10 +59,25 @@ struct Harness {
         self.store = store
         watcher = Watcher(transport: transport, clock: clock, store: store)
     }
+
+    init(canonicalLists jobs: [GreenhouseResponse.Job]) {
+        self.init(canonical: .ok(GreenhouseResponse.body(jobs)))
+    }
+
+    /// From now on Canonical lists `jobs`.
+    func canonicalLists(_ jobs: [GreenhouseResponse.Job]) {
+        transport.answer(canonicalBoardURL, with: .ok(GreenhouseResponse.body(jobs)))
+    }
+
+    /// The same Watcher state seen by a freshly launched app.
+    func relaunched() -> Watcher {
+        Watcher(transport: transport, clock: clock, store: store)
+    }
 }
 
-/// The titles of the Matches a Check Now returns when Canonical lists `titles`.
+/// The titles of the Matches remembered after one Check of Canonical listing `titles`.
 func matchedTitles(_ titles: [String]) async throws -> [String] {
     let harness = Harness(canonical: .ok(GreenhouseResponse.body(titles: titles)))
-    return try await harness.watcher.checkNow().matches.map(\.posting.title)
+    _ = try await harness.watcher.checkNow()
+    return try await harness.watcher.matches().map(\.posting.title)
 }

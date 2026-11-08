@@ -20,12 +20,15 @@ struct MenuContent: View {
             }
 
             if let finished = model.lastCheckFinished {
-                Text("Last Check finished \(finished.formatted(date: .omitted, time: .shortened))")
+                Text("Last Check finished \(finished.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             ForEach(model.sourcesNotRead, id: \.source.id) { failure in
                 Text(failure.message).font(.caption).foregroundStyle(.red)
+            }
+            if let problem = model.storeProblem {
+                Text(problem).font(.caption).foregroundStyle(.red)
             }
             if let errorMessage = model.errorMessage {
                 Text(errorMessage).font(.caption).foregroundStyle(.red)
@@ -64,12 +67,21 @@ private struct MatchRow: View {
 
     var body: some View {
         Button(action: open) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(match.posting.title).lineLimit(1)
-                Text(match.posting.companyAndLocation)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Circle()
+                    .fill(match.isRead ? Color.clear : Color.accentColor)
+                    .frame(width: 7, height: 7)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(match.posting.title)
+                        .fontWeight(match.isRead ? .regular : .semibold)
+                        .strikethrough(match.isClosed)
+                        .foregroundStyle(match.isClosed ? .secondary : .primary)
+                        .lineLimit(1)
+                    Text(match.isClosed ? "Closed · \(match.posting.companyAndLocation)" : match.posting.companyAndLocation)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             .padding(.vertical, 4)
             .padding(.horizontal, 6)

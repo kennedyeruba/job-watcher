@@ -1,0 +1,67 @@
+import Foundation
+
+/// How job-watcher decides what is new: by unseen Posting ID, never by date.
+extension WatcherState {
+    /// How long a Closed Posting is kept before it is purged.
+    static let closedPostingLifetime: TimeInterval = 30 * 24 * 60 * 60
+
+    /// Records one successful read of `source` and returns the New Postings it found.
+    ///
+    /// The first successful read that lists any Postings is the Source's Baseline: they are
+    /// recorded as Read and none of them is new. (An empty first read is more likely a glitch
+    /// than an empty board, and taking it as the Baseline would make everything new next time.)
+    /// Afterwards an unseen ID is a New Posting, a Posting missing from the read becomes Closed,
+    /// and a Closed Posting that comes back is reopened without being new.
+    mutating func record(_ listed: [Posting], from source: Source, at now: Date) -> [PostingRecord] {
+        let isBaseline = !baselinedSources.contains(source.id)
+        if isBaseline, listed.isEmpty { return [] }
+        baselinedSources.insert(source.id)
+
+        var indexByPostingID: [String: Int] = [:]
+        for (index, record) in postings.enumerated() where record.posting.sourceID == source.id {
+            indexByPostingID[record.posting.postingID] = index
+        }
+
+        var listedIDs = Set<String>()
+        var newPostings: [PostingRecord] = []
+        for posting in listed {
+            guard listedIDs.insert(posting.postingID).inserted else { continue }
+            if let index = indexByPostingID[posting.postingID] {
+                postings[index].posting = posting
+                postings[index].closedAt = nil
+            } else {
+                let record = PostingRecord(posting: posting, firstSeen: now, closedAt: nil, isRead: isBaseline)
+                postings.append(record)
+                if !isBaseline {
+                    newPostings.append(record)
+                }
+            }
+        }
+
+        for (postingID, index) in indexByPostingID where !listedIDs.contains(postingID) && postings[index].closedAt == nil {
+            postings[index].closedAt = now
+        }
+        return newPostings
+    }
+
+    /// Removes Closed Postings that closed at least `closedPostingLifetime` before `now`.
+    mutating func purgeClosedPostings(at now: Date) {
+        postings.removeAll { record in
+            guard let closedAt = record.closedAt else { return false }
+            return now.timeIntervalSince(closedAt) >= Self.closedPostingLifetime
+        }
+    }
+
+    /// Every remembered Posting that passes the Role Filter, newest first. Postings first seen
+    /// together keep the order their Source listed them in.
+    func matches(passing roleFilter: RoleFilter) -> [Match] {
+        postings.enumerated()
+            .filter { roleFilter.accepts(title: $0.element.posting.title) }
+            .sorted { lhs, rhs in
+                lhs.element.firstSeen != rhs.element.firstSeen
+                    ? lhs.element.firstSeen > rhs.element.firstSeen
+                    : lhs.offset < rhs.offset
+            }
+            .map { Match($0.element) }
+    }
+}

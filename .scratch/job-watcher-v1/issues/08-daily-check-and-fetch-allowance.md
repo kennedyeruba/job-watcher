@@ -12,3 +12,7 @@
 - [ ] Owner checklist: set the time a few minutes ahead and see the Daily Check run; sleep through it and see it run on wake; trigger the Check Now warning
 
 Spec: `.scratch/job-watcher-v1/spec.md`
+
+## Comments
+
+**2026-11-08, agent (from ticket 02's review):** `Watcher.checkNow()` is an actor method, but it awaits between `store.load()` and `store.save()`, so two overlapping Checks (a Daily Check firing during Check Now) could both treat the same Postings as new and notify twice, or one could overwrite the other's save. Today only the disabled Check Now button prevents overlap. Serialize Checks inside Watcher core when adding the Daily Check.

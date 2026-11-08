@@ -14,36 +14,49 @@ public actor Watcher {
         self.store = store
     }
 
-    /// Reads every Source and returns its Matches. A Source that can't be read is reported in
-    /// the result and doesn't stop the others; only a store failure throws.
+    /// Reads every Source, remembers what it found and returns the new Matches and the
+    /// notifications to send. A Source that can't be read is reported in the result, keeps its
+    /// Postings as they were and doesn't stop the others; only a store failure throws.
     public func checkNow() async throws -> CheckResult {
-        var matches: [Match] = []
+        var reads: [(source: Source, postings: [Posting])] = []
         var failures: [SourceReadFailure] = []
-
         for source in sources {
             switch await read(source) {
             case .success(let postings):
-                matches += postings
-                    .filter { roleFilter.accepts(title: $0.title) }
-                    .map { Match(posting: $0) }
+                reads.append((source, postings))
             case .failure(let failure):
                 failures.append(failure)
             }
         }
 
-        let finishedAt = clock.now()
+        let now = clock.now()
         var state = try await store.load()
-        state.lastCheckFinished = finishedAt
+        var newMatches: [Match] = []
+        var sourcesWithNewMatches: [String] = []
+        for read in reads {
+            let found = state.record(read.postings, from: read.source, at: now)
+                .filter { roleFilter.accepts(title: $0.posting.title) }
+                .map(Match.init)
+            if !found.isEmpty {
+                newMatches += found
+                sourcesWithNewMatches.append(read.source.name)
+            }
+        }
+        state.purgeClosedPostings(at: now)
+        state.lastCheckFinished = now
         try await store.save(state)
 
-        let matchedSourceIDs = Set(matches.map(\.posting.sourceID))
-        let notification = CheckNotification.summarising(
-            matches: matches,
-            matchedSourceNames: sources.filter { matchedSourceIDs.contains($0.id) }.map(\.name),
-            notReadSourceNames: failures.map(\.source.name),
-            sourcesChecked: sources.count
+        return CheckResult(
+            newMatches: newMatches,
+            notifications: CheckNotification.forNewMatches(newMatches, sourceNames: sourcesWithNewMatches),
+            sourcesNotRead: failures,
+            finishedAt: now
         )
-        return CheckResult(matches: matches, sourcesNotRead: failures, notification: notification, finishedAt: finishedAt)
+    }
+
+    /// Every remembered Match, open or closed, newest first.
+    public func matches() async throws -> [Match] {
+        try await store.load().matches(passing: roleFilter)
     }
 
     /// When the most recent Check finished, if one ever has.

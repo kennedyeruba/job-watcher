@@ -4,9 +4,14 @@ import WatcherCore
 
 /// Delivers the notifications Watcher core asks for and opens what they point at when clicked.
 final class NotificationDelivery: NSObject, UNUserNotificationCenterDelegate, Sendable {
-    static let shared = NotificationDelivery()
-
     private static let postingURLKey = "postingURL"
+
+    /// Opens job-watcher's list; called when a summary notification is clicked.
+    private let openList: @MainActor @Sendable () -> Void
+
+    init(openList: @escaping @MainActor @Sendable () -> Void) {
+        self.openList = openList
+    }
 
     func becomeDelegate() {
         UNUserNotificationCenter.current().delegate = self
@@ -38,7 +43,7 @@ final class NotificationDelivery: NSObject, UNUserNotificationCenterDelegate, Se
         }
     }
 
-    // Show banners even while the menu is open (the app counts as frontmost then).
+    // Show banners even while the list is open (the app counts as frontmost then).
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
@@ -52,12 +57,12 @@ final class NotificationDelivery: NSObject, UNUserNotificationCenterDelegate, Se
     ) async {
         let url = (response.notification.request.content.userInfo[Self.postingURLKey] as? String).flatMap { URL(string: $0) }
         AppLog.info("Notification clicked, opening \(url?.absoluteString ?? "the list")")
+        let openList = self.openList
         await MainActor.run {
             if let url {
                 _ = NSWorkspace.shared.open(url)
             } else {
-                // Does nothing visible for a menu-bar app. Opening the list is ticket 02 (spec story 49).
-                NSApp.activate()
+                openList()
             }
         }
     }

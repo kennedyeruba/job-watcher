@@ -42,12 +42,19 @@ public struct SystemClock: WallClock {
 
 // MARK: Store
 
-/// Everything Watcher core keeps between launches.
+/// Everything Watcher core keeps between launches. A store saves and loads it whole and must
+/// keep `postings` in the order given.
 public struct WatcherState: Codable, Sendable, Equatable {
     public var lastCheckFinished: Date?
+    /// Sources whose Baseline has been recorded.
+    public var baselinedSources: Set<SourceID>
+    /// Every Posting seen and not yet purged, open or closed.
+    public var postings: [PostingRecord]
 
-    public init(lastCheckFinished: Date? = nil) {
+    public init(lastCheckFinished: Date? = nil, baselinedSources: Set<SourceID> = [], postings: [PostingRecord] = []) {
         self.lastCheckFinished = lastCheckFinished
+        self.baselinedSources = baselinedSources
+        self.postings = postings
     }
 }
 
