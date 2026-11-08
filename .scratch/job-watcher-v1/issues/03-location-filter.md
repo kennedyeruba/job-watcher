@@ -6,11 +6,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Tests: "South Africa (Remote)", "Remote, Germany", "USA (Remote)" rejected under Open to my region
-- [ ] Tests: "EMEA", "Remote - Africa", "Home based - Worldwide", "Remote, Global", "Accra, Ghana" accepted
-- [ ] Tests: plain "Remote" and empty location follow the toggle; a multi-location Posting matches if any one qualifies
-- [ ] Tests: Any remote and Anywhere behave as described; changing Home Region changes the outcome
-- [ ] Owner checklist: settings show the three options with their explanations, the Home Region and the toggle; Canonical Matches change sensibly when switching options
+- [x] Tests: "South Africa (Remote)", "Remote, Germany", "USA (Remote)" rejected under Open to my region
+- [x] Tests: "EMEA", "Remote - Africa", "Home based - Worldwide", "Remote, Global", "Accra, Ghana" accepted
+- [x] Tests: plain "Remote" and empty location follow the toggle; a multi-location Posting matches if any one qualifies
+- [x] Tests: Any remote and Anywhere behave as described; changing Home Region changes the outcome
+- [x] Owner checklist: settings show the three options with their explanations, the Home Region and the toggle; Canonical Matches change sensibly when switching options
 
 Spec: `.scratch/job-watcher-v1/spec.md`
 
@@ -23,3 +23,5 @@ Spec: `.scratch/job-watcher-v1/spec.md`
 - **Still rejected:** a location naming another country with "or" ("Lisbon, Portugal or Remote (EMEA)"), and time-zone-only text ("Remote – CET ±3"). "Atlanta, Georgia" reads as the country Georgia, and the word "us" reads as the United States.
 - **No Stated Location** follows the toggle under both Open to my region and Any remote.
 - Postings saved before this ticket have no location list until their Source lists them again, so until then they are judged on their whole location text.
+
+**2026-11-08, agent:** All acceptance criteria are met. `swift test` passes 40/40 and Xcode Product > Test passes (22:16–22:17). The owner's run (`.logs/app.log`, 22:17–22:19) gave Open to my region 87 Matches, Any remote 98 and Anywhere 108 on Canonical. The first launch loaded 86 because pre-ticket rows were judged on their whole location text, and the first Check refreshed them to 87. The log can't show whether a non-default setting survives a relaunch, because the filter was back at the default before each quit; the tests cover that.
