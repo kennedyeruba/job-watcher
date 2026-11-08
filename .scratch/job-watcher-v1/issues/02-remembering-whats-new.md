@@ -6,11 +6,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Tests (through the seam, with fake clock and store): first Check of a Source creates a Baseline and no notification
-- [ ] Tests: one extra Posting → single notification; three extra → one summary; none → no notification
-- [ ] Tests: a Posting disappearing becomes Closed; reappearing reopens it with no notification; it is purged 30 days after closing
-- [ ] Tests: a reposted role with a new ID is a New Posting
-- [ ] Owner checklist: quit and relaunch keeps the list; a second Check Now with no changes sends no notification
+- [x] Tests (through the seam, with fake clock and store): first Check of a Source creates a Baseline and no notification
+- [x] Tests: one extra Posting → single notification; three extra → one summary; none → no notification
+- [x] Tests: a Posting disappearing becomes Closed; reappearing reopens it with no notification; it is purged 30 days after closing
+- [x] Tests: a reposted role with a new ID is a New Posting
+- [x] Owner checklist: quit and relaunch keeps the list; a second Check Now with no changes sends no notification
 
 Spec: `.scratch/job-watcher-v1/spec.md`
 
@@ -24,3 +24,5 @@ Spec: `.scratch/job-watcher-v1/spec.md`
 - A failed read neither closes Postings nor counts as the Baseline.
 - Owner checklist, to run after `scripts/check.sh` passes: the first Check Now sends no notification and lists Canonical's Matches as Read; a second Check Now sends none; quitting and relaunching keeps the list; clicking a summary notification opens the list. A summary needs real new Postings on Canonical, so it may not be testable on demand.
 - Review fixes: notifications are delivered before the list refreshes; an empty first read is not taken as the Baseline (test added); clicking the icon while the list is open closes it. Noted for later tickets: non-Match Postings are stored Unread (ticket 04), and overlapping Checks aren't serialized (ticket 08). A purged Posting that reappears counts as new and notifies; the spec only says a *Closed* Posting reopens silently.
+
+**2026-11-08, agent:** All acceptance criteria are met. `swift test` passes 25/25 and Xcode Product > Test passes (21:52). The owner's run at 21:52–22:01 (`.logs/app.log`): the first Check Now recorded 108 Matches as the Baseline with no notification; a second Check Now sent none; five relaunches each reloaded the 108 Matches. The owner reported no problems with the Read display or the icon toggling the list. Not yet seen live: clicking a summary notification to open the list, because that needs Canonical to post two or more new matching roles.
