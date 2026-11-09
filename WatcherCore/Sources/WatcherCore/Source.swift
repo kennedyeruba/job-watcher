@@ -104,7 +104,7 @@ public enum SourceKind: Hashable, Sendable, Codable {
     /// remembered for the Source by their IDs, so a kind that reads one request per Posting
     /// (Hacker News) can skip the ones it already has.
     func read(
-        for source: Source, homeRegion: HomeRegion, known: [String: Posting], using fetch: SourceFetch
+        for source: Source, homeRegion: HomeRegion, known: [String: Posting], using fetch: @escaping SourceFetch
     ) async throws -> [Posting] {
         if self == .hackerNews {
             return try await HackerNews.read(for: source, known: known, using: fetch)

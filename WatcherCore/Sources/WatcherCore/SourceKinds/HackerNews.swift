@@ -19,7 +19,7 @@ enum HackerNews {
     /// Comments read at once, to keep a new thread's first read (hundreds of comments) short.
     static let concurrentReads = 8
 
-    static func read(for source: Source, known: [String: Posting], using fetch: SourceFetch) async throws -> [Posting] {
+    static func read(for source: Source, known: [String: Posting], using fetch: @escaping SourceFetch) async throws -> [Posting] {
         let decoder = JSONDecoder()
         let user = try decoder.decode(User.self, from: try await fetch(HTTPRequest(url: userURL)))
         var story: Item?
