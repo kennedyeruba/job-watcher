@@ -43,7 +43,7 @@ struct SettingsView: View {
                 GridRow {
                     Text("Time")
                     DatePicker("Time", selection: dailyCheckTime, displayedComponents: .hourAndMinute)
-                        .datePickerStyle(.field)
+                        .datePickerStyle(.stepperField)
                         .labelsHidden()
                         .fixedSize()
                 }
