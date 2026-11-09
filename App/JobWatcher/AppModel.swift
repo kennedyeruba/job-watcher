@@ -18,6 +18,9 @@ final class AppModel {
     private(set) var dailyCheckTime: DailyCheckTime = .default
     /// When the Daily Check is next due, as Watcher core says.
     private(set) var nextDailyCheck: Date?
+    /// Shown above the list when notifications are off (spec story 51).
+    private(set) var notificationNote: NotificationNote?
+    private(set) var launchAtLogin: LaunchAtLogin.Status = .off
     private(set) var errorMessage: String?
     private(set) var sources: [SourceRecord] = []
     /// Each Source's open Postings and Matches, by Source.
@@ -279,6 +282,39 @@ final class AppModel {
     }
 
     /// Opening a Match's full text in the app marks it Read, as opening its link does.
+    /// Asks for notification permission (macOS prompts only the first time) and, on first run
+    /// only, registers job-watcher to launch at login.
+    func setUpFirstRun() async {
+        await notifications.requestPermission()
+        await refreshNotificationPermission()
+        do {
+            if try await watcher.claimFirstRunLaunchAtLogin() {
+                AppLog.info("First run: turning on launch at login")
+                LaunchAtLogin.turn(on: true)
+            }
+        } catch {
+            AppLog.error("Setting up launch at login threw: \(error)")
+        }
+        launchAtLogin = LaunchAtLogin.status
+    }
+
+    /// Re-reads what macOS says, since the owner can change both in System Settings.
+    func refreshSystemSettings() async {
+        await refreshNotificationPermission()
+        launchAtLogin = LaunchAtLogin.status
+    }
+
+    func setLaunchAtLogin(_ on: Bool) {
+        LaunchAtLogin.turn(on: on)
+        launchAtLogin = LaunchAtLogin.status
+    }
+
+    private func refreshNotificationPermission() async {
+        let permission = await notifications.permission()
+        notificationNote = NotificationNote.forPermission(permission)
+        AppLog.info("Notification permission: \(permission)")
+    }
+
     func showedText(of match: Match) {
         AppLog.info("Showing the text of \(match.posting.url.absoluteString)")
         changeMatches("Marked Read") { try await $0.markRead([match.id]) }

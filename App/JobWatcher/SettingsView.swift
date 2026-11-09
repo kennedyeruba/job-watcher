@@ -26,7 +26,10 @@ struct SettingsView: View {
         }
         .padding(12)
         .frame(width: 380)
-        .onAppear(perform: showSavedSettings)
+        .onAppear {
+            showSavedSettings()
+            Task { await model.refreshSystemSettings() }
+        }
         .onChange(of: countsNoStatedLocation) { _, counts in
             model.changeLocationFilter { $0.countsNoStatedLocation = counts }
         }
@@ -34,6 +37,24 @@ struct SettingsView: View {
 
     private var settings: some View {
         VStack(alignment: .leading, spacing: 12) {
+            Text("Launch at Login").font(.subheadline.weight(.semibold))
+            Toggle(isOn: Binding(get: { model.launchAtLogin != .off }, set: { model.setLaunchAtLogin($0) })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Open job-watcher when you log in")
+                    Text(model.launchAtLogin == .awaitingApproval
+                         ? "Waiting for your approval in System Settings › Login Items."
+                         : "So Daily Checks keep running after a restart.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if model.launchAtLogin == .awaitingApproval {
+                Button("Open Login Items") { LaunchAtLogin.openLoginItemsSettings() }
+                    .controlSize(.small)
+            }
+
+            Divider()
+
             Text("Daily Check").font(.subheadline.weight(.semibold))
             Text("Checks every Source once a day. If your Mac is asleep or off then, it checks as soon as it wakes.")
                 .font(.caption)

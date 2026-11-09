@@ -12,3 +12,9 @@
 - [ ] Any decision logic (e.g. whether to show the note) is tested through the seam
 
 Spec: `.scratch/job-watcher-v1/spec.md`
+
+## Comments
+
+**2026-11-09, agent:** Implemented; waiting on the owner's `swift test`, Xcode build and checklist run. Decisions:
+- **Launch at login** is registered with `SMAppService.mainApp` once, on first run. Watcher core's `claimFirstRunLaunchAtLogin()` is true only the first time, so a store from before this ticket gets it on its next launch, and turning it off later stays off. Settings has a switch that shows the real status, read again each time the popover or settings open. While macOS waits for approval, it says so and offers an "Open Login Items" button.
+- **Notifications:** permission is asked at launch, and macOS prompts only the first time. The permission is read again whenever the popover opens. When it's denied, `NotificationNote.forPermission` gives the note shown above the list, with an "Open Notification Settings" button.

@@ -62,6 +62,8 @@ public struct WatcherState: Codable, Sendable, Equatable {
     public var dailyCheckTime: DailyCheckTime
     /// When the most recent Daily Check ran; Check Now doesn't count.
     public var lastDailyCheck: Date?
+    /// Whether launch at login has been set up on first run (spec story 60).
+    public var hasSetUpLaunchAtLogin: Bool
 
     public init(
         lastCheckFinished: Date? = nil,
@@ -73,7 +75,8 @@ public struct WatcherState: Codable, Sendable, Equatable {
         roleFilter: RoleFilter = .default,
         locationFilter: LocationFilter = .default,
         dailyCheckTime: DailyCheckTime = .default,
-        lastDailyCheck: Date? = nil
+        lastDailyCheck: Date? = nil,
+        hasSetUpLaunchAtLogin: Bool = false
     ) {
         self.lastCheckFinished = lastCheckFinished
         self.sources = sources
@@ -85,6 +88,7 @@ public struct WatcherState: Codable, Sendable, Equatable {
         self.locationFilter = locationFilter
         self.dailyCheckTime = dailyCheckTime
         self.lastDailyCheck = lastDailyCheck
+        self.hasSetUpLaunchAtLogin = hasSetUpLaunchAtLogin
     }
 }
 

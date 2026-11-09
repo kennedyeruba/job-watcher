@@ -35,7 +35,8 @@ actor SwiftDataStore: WatcherStore {
             dailyCheckTime: watcher.flatMap { stored in
                 stored.dailyCheckHour.map { DailyCheckTime(hour: $0, minute: stored.dailyCheckMinute ?? 0) }
             } ?? .default,
-            lastDailyCheck: watcher?.lastDailyCheck
+            lastDailyCheck: watcher?.lastDailyCheck,
+            hasSetUpLaunchAtLogin: watcher?.hasSetUpLaunchAtLogin ?? false
         )
     }
 
@@ -71,6 +72,7 @@ actor SwiftDataStore: WatcherStore {
             watcher.dailyCheckHour = updated.dailyCheckTime.hour
             watcher.dailyCheckMinute = updated.dailyCheckTime.minute
             watcher.lastDailyCheck = updated.lastDailyCheck
+            watcher.hasSetUpLaunchAtLogin = updated.hasSetUpLaunchAtLogin
         } else {
             modelContext.insert(StoredWatcherState(
                 lastCheckFinished: updated.lastCheckFinished,
@@ -82,7 +84,8 @@ actor SwiftDataStore: WatcherStore {
                 locationFilterJSON: locationFilterJSON,
                 dailyCheckHour: updated.dailyCheckTime.hour,
                 dailyCheckMinute: updated.dailyCheckTime.minute,
-                lastDailyCheck: updated.lastDailyCheck
+                lastDailyCheck: updated.lastDailyCheck,
+                hasSetUpLaunchAtLogin: updated.hasSetUpLaunchAtLogin
             ))
         }
         try modelContext.save()
@@ -190,11 +193,13 @@ final class StoredWatcherState {
     var dailyCheckMinute: Int? = nil
     /// When the most recent Daily Check ran. Added in ticket 08.
     var lastDailyCheck: Date? = nil
+    /// Whether launch at login was set up on first run. Added in ticket 11; nil means not yet.
+    var hasSetUpLaunchAtLogin: Bool? = nil
 
     init(
         lastCheckFinished: Date?, baselinedSourceIDs: [String], sourcesJSON: Data?, hasSeededSources: Bool?,
         seededSourceIDs: [String]?, roleFilterJSON: Data?, locationFilterJSON: Data?,
-        dailyCheckHour: Int?, dailyCheckMinute: Int?, lastDailyCheck: Date?
+        dailyCheckHour: Int?, dailyCheckMinute: Int?, lastDailyCheck: Date?, hasSetUpLaunchAtLogin: Bool?
     ) {
         self.lastCheckFinished = lastCheckFinished
         self.baselinedSourceIDs = baselinedSourceIDs
@@ -206,5 +211,6 @@ final class StoredWatcherState {
         self.dailyCheckHour = dailyCheckHour
         self.dailyCheckMinute = dailyCheckMinute
         self.lastDailyCheck = lastDailyCheck
+        self.hasSetUpLaunchAtLogin = hasSetUpLaunchAtLogin
     }
 }

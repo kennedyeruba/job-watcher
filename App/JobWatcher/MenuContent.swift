@@ -79,6 +79,21 @@ struct MenuContent: View {
             ForEach(model.sourcesNotRead, id: \.source.id) { failure in
                 Text(failure.message).font(.caption).foregroundStyle(.red)
             }
+            if let note = model.notificationNote {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(note.text)
+                        .font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Open Notification Settings") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                    .controlSize(.small)
+                }
+                .padding(8)
+                .background(Color.orange.opacity(0.12), in: .rect(cornerRadius: 6))
+            }
             if let problem = model.storeProblem {
                 Text(problem).font(.caption).foregroundStyle(.red)
             }

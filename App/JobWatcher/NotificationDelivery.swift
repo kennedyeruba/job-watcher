@@ -26,6 +26,15 @@ final class NotificationDelivery: NSObject, UNUserNotificationCenterDelegate, Se
         }
     }
 
+    /// Whether the owner lets job-watcher send notifications, as macOS reports it now.
+    func permission() async -> NotificationPermission {
+        switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+        case .notDetermined: .notAsked
+        case .denied: .denied
+        default: .allowed
+        }
+    }
+
     func deliver(_ notification: CheckNotification) async {
         let content = UNMutableNotificationContent()
         content.title = notification.title

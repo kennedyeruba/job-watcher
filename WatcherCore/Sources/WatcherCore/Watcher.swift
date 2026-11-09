@@ -236,6 +236,21 @@ public actor Watcher {
         try await changeState { $0.locationFilter = filter }
     }
 
+    // MARK: First run
+
+    /// True the first time it is asked, and never again: job-watcher launches at login by
+    /// default (spec story 60), so the app shell registers it on first run only, and the
+    /// owner's later choice in settings stands.
+    public func claimFirstRunLaunchAtLogin() async throws -> Bool {
+        try await exclusively {
+            var state = try await loadState()
+            guard !state.hasSetUpLaunchAtLogin else { return false }
+            state.hasSetUpLaunchAtLogin = true
+            try await store.save(state)
+            return true
+        }
+    }
+
     // MARK: Internals
 
     /// Loads the state, adding the recommended Sources on first run.

@@ -44,6 +44,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     /// Opens the list under the menu-bar icon.
     func showList() {
         guard let button = statusItem.button else { return }
+        Task { await model.refreshSystemSettings() }
         NSApp.activate()
         if !popover.isShown {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)

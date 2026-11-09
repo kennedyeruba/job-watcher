@@ -49,7 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dailyCheck = scheduler
         Task {
             await model.load()
-            await notifications.requestPermission()
+            await model.setUpFirstRun()
             scheduler.start()
         }
     }
