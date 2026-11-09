@@ -278,7 +278,8 @@ struct SourcesTests {
         #expect(canonical.openPostings == 2, "101 is closed")
         #expect(canonical.matches == 1, "the closed Backend Engineer is still in the list")
         #expect(counts.dropFirst().allSatisfy { $0.openPostings == 0 && $0.matches == 0 })
-        #expect(counts.map { $0.sourceID } == (try await harness.watcher.sources()).map { $0.id })
+        let sourceIDs = try await harness.watcher.sources().map { $0.id }
+        #expect(counts.map { $0.sourceID } == sourceIDs)
     }
 
     // MARK: Last successful read
