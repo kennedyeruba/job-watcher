@@ -144,6 +144,9 @@ final class AppModel {
             for failure in result.sourcesNotRead {
                 AppLog.error(failure.message)
             }
+            if !result.sourcesNowFailing.isEmpty {
+                AppLog.error("Now failing: \(result.sourcesNowFailing.map(\.name))")
+            }
         } catch {
             errorMessage = "Check failed: \(error.localizedDescription)"
             AppLog.error("\(name) threw: \(error)")

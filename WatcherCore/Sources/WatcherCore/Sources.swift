@@ -53,4 +53,17 @@ extension WatcherState {
         guard let index = sources.firstIndex(where: { $0.id == id }) else { return }
         sources[index].lastRead = now
     }
+
+    /// Counts a read's outcome toward the Source becoming a Failing Source (spec stories 9–11)
+    /// and returns whether this read made it one, so it is notified once.
+    mutating func noteReadOutcome(of id: SourceID, failed: Bool) -> Bool {
+        guard let index = sources.firstIndex(where: { $0.id == id }) else { return false }
+        guard failed else {
+            sources[index].consecutiveFailures = 0
+            return false
+        }
+        let failures = (sources[index].consecutiveFailures ?? 0) + 1
+        sources[index].consecutiveFailures = failures
+        return failures == SourceRecord.failuresToFail
+    }
 }

@@ -25,7 +25,8 @@ public actor Watcher {
     // MARK: Checks
 
     /// Reads every Source that is on, remembers what it found and returns the new Matches and
-    /// the notifications to send. Sources read less than their Fetch Allowance ago are read only
+    /// the notifications to send, including one for Sources that have just become Failing
+    /// Sources. Sources read less than their Fetch Allowance ago are read only
     /// with `.checkAnyway`; `checkNowPreview()` names them first, so the owner can choose. A
     /// Source that can't be read is reported in the result, keeps its Postings as they were and
     /// doesn't stop the others; only a store failure throws.
@@ -89,8 +90,13 @@ public actor Watcher {
         }
 
         let now = clock.now()
+        var nowFailing: [SourceReadFailure] = []
         for id in attempted {
             state.noteRead(of: id, at: now)
+            let failure = failures.first { $0.source.id == id }
+            if state.noteReadOutcome(of: id, failed: failure != nil), let failure {
+                nowFailing.append(failure)
+            }
         }
         var newMatches: [Match] = []
         var sourcesWithNewMatches: [String] = []
@@ -110,8 +116,10 @@ public actor Watcher {
 
         return CheckResult(
             newMatches: newMatches,
-            notifications: CheckNotification.forNewMatches(newMatches, sourceNames: sourcesWithNewMatches),
+            notifications: CheckNotification.forNewMatches(newMatches, sourceNames: sourcesWithNewMatches)
+                + CheckNotification.forNowFailing(nowFailing),
             sourcesNotRead: failures,
+            sourcesNowFailing: nowFailing.map(\.source),
             sourcesSkipped: skipped,
             finishedAt: now
         )
@@ -153,6 +161,11 @@ public actor Watcher {
             var readFailure: SourceReadFailure?
             let result = await read(source, in: state)
             state.noteRead(of: source.id, at: clock.now())
+            if case .failure = result {
+                _ = state.noteReadOutcome(of: source.id, failed: true)
+            } else {
+                _ = state.noteReadOutcome(of: source.id, failed: false)
+            }
             switch result {
             case .success(let postings):
                 let now = clock.now()

@@ -198,13 +198,24 @@ public struct SourceRecord: Codable, Sendable, Equatable, Identifiable {
     /// When a Check last tried to read this Source, successfully or not; what its Fetch
     /// Allowance counts from. Nil in records saved before ticket 08.
     public var lastRead: Date?
+    /// Reads in a row that failed; nil in records saved before ticket 09, meaning none.
+    public var consecutiveFailures: Int?
 
     public var id: SourceID { source.id }
 
-    public init(source: Source, isOn: Bool, lastSuccessfulRead: Date?, lastRead: Date? = nil) {
+    /// How many failed reads in a row make a Failing Source (spec story 9).
+    static let failuresToFail = 2
+
+    /// A Failing Source: its recent reads have failed `failuresToFail` times in a row.
+    public var isFailing: Bool { (consecutiveFailures ?? 0) >= Self.failuresToFail }
+
+    public init(
+        source: Source, isOn: Bool, lastSuccessfulRead: Date?, lastRead: Date? = nil, consecutiveFailures: Int? = nil
+    ) {
         self.source = source
         self.isOn = isOn
         self.lastSuccessfulRead = lastSuccessfulRead
         self.lastRead = lastRead
+        self.consecutiveFailures = consecutiveFailures
     }
 }

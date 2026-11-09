@@ -96,8 +96,19 @@ private struct SourceRow: View {
             .help(record.isOn ? "Turn off: stop reading it, keep its Matches" : "Turn on")
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(record.source.name)
-                    .foregroundStyle(record.isOn ? .primary : .secondary)
+                HStack(spacing: 6) {
+                    Text(record.source.name)
+                        .foregroundStyle(record.isOn ? .primary : .secondary)
+                    if record.isFailing {
+                        Text("Failing")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Color.red, in: .capsule)
+                            .help("Its last \(record.consecutiveFailures ?? 0) reads failed. It returns to normal when a Check reads it.")
+                    }
+                }
                 Link(destination: record.source.kind.pageURL) {
                     Text(pageText)
                         .lineLimit(1)

@@ -12,3 +12,7 @@
 - [ ] Owner checklist: add a Source with a bad board token and see it marked failing after two Checks
 
 Spec: `.scratch/job-watcher-v1/spec.md`
+
+## Comments
+
+**2026-11-09, agent:** Implemented; waiting on the owner's `swift test`, Xcode build and checklist run. Each Source counts its failed reads in a row (`consecutiveFailures`, kept in its record). The read that makes it 2 also makes the Source failing and adds one notification ("Supabase is failing", or "3 Sources are failing" when several fail in the same Check), placed after any new-Match notification and opening the list. More failures send nothing, and a successful read resets the count. Every read counts, including Check Now's and the first read when a Source is added by link. Sources not read (turned off, or skipped for their Fetch Allowance) don't count. The Sources view shows a red "Failing" badge. For the checklist: adding a bad board token is its first failed read, so the first Check after that makes it failing.
