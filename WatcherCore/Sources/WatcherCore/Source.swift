@@ -195,12 +195,16 @@ public struct SourceRecord: Codable, Sendable, Equatable, Identifiable {
     public var isOn: Bool
     /// When a Check last read this Source successfully.
     public var lastSuccessfulRead: Date?
+    /// When a Check last tried to read this Source, successfully or not; what its Fetch
+    /// Allowance counts from. Nil in records saved before ticket 08.
+    public var lastRead: Date?
 
     public var id: SourceID { source.id }
 
-    public init(source: Source, isOn: Bool, lastSuccessfulRead: Date?) {
+    public init(source: Source, isOn: Bool, lastSuccessfulRead: Date?, lastRead: Date? = nil) {
         self.source = source
         self.isOn = isOn
         self.lastSuccessfulRead = lastSuccessfulRead
+        self.lastRead = lastRead
     }
 }

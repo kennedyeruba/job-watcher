@@ -31,7 +31,11 @@ actor SwiftDataStore: WatcherStore {
             roleFilter: watcher?.roleFilterJSON
                 .flatMap { try? JSONDecoder().decode(RoleFilter.self, from: $0) } ?? .default,
             locationFilter: watcher?.locationFilterJSON
-                .flatMap { try? JSONDecoder().decode(LocationFilter.self, from: $0) } ?? .default
+                .flatMap { try? JSONDecoder().decode(LocationFilter.self, from: $0) } ?? .default,
+            dailyCheckTime: watcher.flatMap { stored in
+                stored.dailyCheckHour.map { DailyCheckTime(hour: $0, minute: stored.dailyCheckMinute ?? 0) }
+            } ?? .default,
+            lastDailyCheck: watcher?.lastDailyCheck
         )
     }
 
@@ -64,6 +68,9 @@ actor SwiftDataStore: WatcherStore {
             watcher.seededSourceIDs = seeded
             watcher.roleFilterJSON = roleFilterJSON
             watcher.locationFilterJSON = locationFilterJSON
+            watcher.dailyCheckHour = updated.dailyCheckTime.hour
+            watcher.dailyCheckMinute = updated.dailyCheckTime.minute
+            watcher.lastDailyCheck = updated.lastDailyCheck
         } else {
             modelContext.insert(StoredWatcherState(
                 lastCheckFinished: updated.lastCheckFinished,
@@ -72,7 +79,10 @@ actor SwiftDataStore: WatcherStore {
                 hasSeededSources: updated.hasSeededSources,
                 seededSourceIDs: seeded,
                 roleFilterJSON: roleFilterJSON,
-                locationFilterJSON: locationFilterJSON
+                locationFilterJSON: locationFilterJSON,
+                dailyCheckHour: updated.dailyCheckTime.hour,
+                dailyCheckMinute: updated.dailyCheckTime.minute,
+                lastDailyCheck: updated.lastDailyCheck
             ))
         }
         try modelContext.save()
@@ -170,10 +180,16 @@ final class StoredWatcherState {
     var roleFilterJSON: Data? = nil
     /// The Location Filter as JSON. Added in ticket 03; nil means the default.
     var locationFilterJSON: Data? = nil
+    /// The Daily Check's time of day. Added in ticket 08; nil means 8:00.
+    var dailyCheckHour: Int? = nil
+    var dailyCheckMinute: Int? = nil
+    /// When the most recent Daily Check ran. Added in ticket 08.
+    var lastDailyCheck: Date? = nil
 
     init(
         lastCheckFinished: Date?, baselinedSourceIDs: [String], sourcesJSON: Data?, hasSeededSources: Bool?,
-        seededSourceIDs: [String]?, roleFilterJSON: Data?, locationFilterJSON: Data?
+        seededSourceIDs: [String]?, roleFilterJSON: Data?, locationFilterJSON: Data?,
+        dailyCheckHour: Int?, dailyCheckMinute: Int?, lastDailyCheck: Date?
     ) {
         self.lastCheckFinished = lastCheckFinished
         self.baselinedSourceIDs = baselinedSourceIDs
@@ -182,5 +198,8 @@ final class StoredWatcherState {
         self.seededSourceIDs = seededSourceIDs
         self.roleFilterJSON = roleFilterJSON
         self.locationFilterJSON = locationFilterJSON
+        self.dailyCheckHour = dailyCheckHour
+        self.dailyCheckMinute = dailyCheckMinute
+        self.lastDailyCheck = lastDailyCheck
     }
 }

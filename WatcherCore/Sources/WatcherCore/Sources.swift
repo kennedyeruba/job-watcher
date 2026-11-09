@@ -48,4 +48,9 @@ extension WatcherState {
         guard let index = sources.firstIndex(where: { $0.id == id }) else { return }
         sources[index].lastSuccessfulRead = now
     }
+
+    mutating func noteRead(of id: SourceID, at now: Date) {
+        guard let index = sources.firstIndex(where: { $0.id == id }) else { return }
+        sources[index].lastRead = now
+    }
 }

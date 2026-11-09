@@ -18,6 +18,7 @@ struct JobWatcherApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var notifications: NotificationDelivery?
     private var statusItem: StatusItemController?
+    private var dailyCheck: DailyCheckScheduler?
 
     // The notification delegate must be in place before launch finishes, so a click that
     // launched the app is still handled.
@@ -44,9 +45,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let watcher = Watcher(transport: URLSessionTransport(), clock: SystemClock(), store: store)
         let model = AppModel(watcher: watcher, notifications: notifications, storeProblem: storeProblem)
         statusItem = StatusItemController(model: model)
+        let scheduler = DailyCheckScheduler(model: model)
+        dailyCheck = scheduler
         Task {
             await model.load()
             await notifications.requestPermission()
+            scheduler.start()
         }
     }
 }

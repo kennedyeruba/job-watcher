@@ -54,6 +54,10 @@ final class FakeClock: WallClock {
         current.withLock { $0 += interval }
     }
 
+    func set(to date: Date) {
+        current.withLock { $0 = date }
+    }
+
     func advance(days: Double) {
         advance(by: days * 24 * 60 * 60)
     }

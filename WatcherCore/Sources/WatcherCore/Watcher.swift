@@ -5,62 +5,116 @@ public actor Watcher {
     private let transport: any HTTPTransport
     private let clock: any WallClock
     private let store: any WatcherStore
+    /// Reads the clock's dates as times of day, for the Daily Check.
+    private let calendar: Calendar
 
     /// Operations run one at a time; otherwise their awaits would let one overwrite another's
     /// save.
     private var isBusy = false
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
-    public init(transport: any HTTPTransport, clock: any WallClock, store: any WatcherStore) {
+    public init(
+        transport: any HTTPTransport, clock: any WallClock, store: any WatcherStore, calendar: Calendar = .current
+    ) {
         self.transport = transport
         self.clock = clock
         self.store = store
+        self.calendar = calendar
     }
 
     // MARK: Checks
 
     /// Reads every Source that is on, remembers what it found and returns the new Matches and
-    /// the notifications to send. A Source that can't be read is reported in the result, keeps
-    /// its Postings as they were and doesn't stop the others; only a store failure throws.
-    public func checkNow() async throws -> CheckResult {
+    /// the notifications to send. Sources read less than their Fetch Allowance ago are read only
+    /// with `.checkAnyway`; `checkNowPreview()` names them first, so the owner can choose. A
+    /// Source that can't be read is reported in the result, keeps its Postings as they were and
+    /// doesn't stop the others; only a store failure throws.
+    public func checkNow(_ withinFetchAllowance: FetchAllowanceChoice = .checkAnyway) async throws -> CheckResult {
         try await exclusively {
             var state = try await loadState()
-            var reads: [(source: Source, postings: [Posting])] = []
-            var failures: [SourceReadFailure] = []
-            for record in state.sources where record.isOn {
-                switch await read(record.source, in: state) {
-                case .success(let postings):
-                    reads.append((record.source, postings))
-                case .failure(let failure):
-                    failures.append(failure)
-                }
-            }
-
-            let now = clock.now()
-            var newMatches: [Match] = []
-            var sourcesWithNewMatches: [String] = []
-            for read in reads {
-                state.noteSuccessfulRead(of: read.source.id, at: now)
-                let newPostings = state.record(read.postings, from: read.source, at: now)
-                let found = newPostings
-                    .filter { state.isMatch($0.posting) }
-                    .map(Match.init)
-                if !found.isEmpty {
-                    newMatches += found
-                    sourcesWithNewMatches.append(read.source.name)
-                }
-            }
-            state.purgeClosedPostings(at: now)
-            state.lastCheckFinished = now
+            let result = await check(&state, withinFetchAllowance: withinFetchAllowance)
             try await store.save(state)
-
-            return CheckResult(
-                newMatches: newMatches,
-                notifications: CheckNotification.forNewMatches(newMatches, sourceNames: sourcesWithNewMatches),
-                sourcesNotRead: failures,
-                finishedAt: now
-            )
+            return result
         }
+    }
+
+    /// The Sources Check Now would read sooner than their Fetch Allowance permits (spec stories
+    /// 17–18); when there are none, Check Now can run without asking.
+    public func checkNowPreview() async throws -> [SourceWithinFetchAllowance] {
+        try await exclusively { try await loadState().sourcesWithinFetchAllowance(at: clock.now()) }
+    }
+
+    /// Runs the Daily Check if it is due, and returns nil otherwise. It skips Sources read less
+    /// than their Fetch Allowance ago. The app shell calls this on a timer, at launch and on wake.
+    public func runDailyCheckIfDue() async throws -> CheckResult? {
+        try await exclusively {
+            var state = try await loadState()
+            guard state.isDailyCheckDue(at: clock.now(), calendar: calendar) else { return nil }
+            let result = await check(&state, withinFetchAllowance: .skipThem)
+            state.lastDailyCheck = result.finishedAt
+            try await store.save(state)
+            return result
+        }
+    }
+
+    /// When the Daily Check is next due: now if it already is.
+    public func nextDailyCheck() async throws -> Date {
+        try await exclusively { try await loadState().nextDailyCheck(after: clock.now(), calendar: calendar) }
+    }
+
+    public func dailyCheckTime() async throws -> DailyCheckTime {
+        try await exclusively { try await loadState().dailyCheckTime }
+    }
+
+    /// Changes the time of day of the Daily Check. A Daily Check already run today still counts.
+    public func setDailyCheckTime(_ time: DailyCheckTime) async throws {
+        try await changeState { $0.dailyCheckTime = time }
+    }
+
+    /// One Check of `state`'s Sources, recorded in `state`.
+    private func check(_ state: inout WatcherState, withinFetchAllowance: FetchAllowanceChoice) async -> CheckResult {
+        let skipped = withinFetchAllowance == .skipThem ? state.sourcesWithinFetchAllowance(at: clock.now()) : []
+        let skippedIDs = Set(skipped.map(\.source.id))
+        var reads: [(source: Source, postings: [Posting])] = []
+        var failures: [SourceReadFailure] = []
+        var attempted: [SourceID] = []
+        for record in state.sources where record.isOn && !skippedIDs.contains(record.id) {
+            attempted.append(record.id)
+            switch await read(record.source, in: state) {
+            case .success(let postings):
+                reads.append((record.source, postings))
+            case .failure(let failure):
+                failures.append(failure)
+            }
+        }
+
+        let now = clock.now()
+        for id in attempted {
+            state.noteRead(of: id, at: now)
+        }
+        var newMatches: [Match] = []
+        var sourcesWithNewMatches: [String] = []
+        for read in reads {
+            state.noteSuccessfulRead(of: read.source.id, at: now)
+            let newPostings = state.record(read.postings, from: read.source, at: now)
+            let found = newPostings
+                .filter { state.isMatch($0.posting) }
+                .map(Match.init)
+            if !found.isEmpty {
+                newMatches += found
+                sourcesWithNewMatches.append(read.source.name)
+            }
+        }
+        state.purgeClosedPostings(at: now)
+        state.lastCheckFinished = now
+
+        return CheckResult(
+            newMatches: newMatches,
+            notifications: CheckNotification.forNewMatches(newMatches, sourceNames: sourcesWithNewMatches),
+            sourcesNotRead: failures,
+            sourcesSkipped: skipped,
+            finishedAt: now
+        )
     }
 
     /// When the most recent Check finished, if one ever has.
@@ -97,7 +151,9 @@ public actor Watcher {
             var state = try await loadState()
             let source = try state.addSource(fromLink: link)
             var readFailure: SourceReadFailure?
-            switch await read(source, in: state) {
+            let result = await read(source, in: state)
+            state.noteRead(of: source.id, at: clock.now())
+            switch result {
             case .success(let postings):
                 let now = clock.now()
                 state.noteSuccessfulRead(of: source.id, at: now)

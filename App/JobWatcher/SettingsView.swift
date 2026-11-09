@@ -34,6 +34,15 @@ struct SettingsView: View {
 
     private var settings: some View {
         VStack(alignment: .leading, spacing: 12) {
+            Text("Daily Check").font(.subheadline.weight(.semibold))
+            DatePicker("Check every day at", selection: dailyCheckTime, displayedComponents: .hourAndMinute)
+            Text("If your Mac is asleep or off then, it checks as soon as it wakes. At most one Daily Check a day.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Divider()
+
             RoleFilterSection(model: model)
 
             Divider()
@@ -89,6 +98,18 @@ struct SettingsView: View {
                 }
                 .disabled(editedHomeRegion == model.locationFilter.homeRegion)
             }
+        }
+    }
+
+    /// The Daily Check time as a date today, for the picker.
+    private var dailyCheckTime: Binding<Date> {
+        Binding {
+            Calendar.current.date(
+                bySettingHour: model.dailyCheckTime.hour, minute: model.dailyCheckTime.minute, second: 0, of: Date()
+            ) ?? Date()
+        } set: { date in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            model.setDailyCheckTime(DailyCheckTime(hour: parts.hour ?? 8, minute: parts.minute ?? 0))
         }
     }
 

@@ -7,6 +7,8 @@ public struct CheckResult: Sendable {
     /// The notifications to deliver, in order; empty when there is nothing to tell.
     public let notifications: [CheckNotification]
     public let sourcesNotRead: [SourceReadFailure]
+    /// Sources left unread because they were read less than their Fetch Allowance ago.
+    public let sourcesSkipped: [SourceWithinFetchAllowance]
     public let finishedAt: Date
 }
 

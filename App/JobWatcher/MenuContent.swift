@@ -32,7 +32,7 @@ struct MenuContent: View {
                 Button("Check Now") {
                     Task { await model.checkNow() }
                 }
-                .disabled(model.isChecking)
+                .disabled(model.isChecking || model.fetchAllowanceWarning != nil)
                 Button {
                     screen = .sources
                 } label: {
@@ -52,8 +52,27 @@ struct MenuContent: View {
             Text("\(model.matches.count) Matches · \(model.totalOpenPostings) open Postings from \(model.sources.count) Sources")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            if let finished = model.lastCheckFinished {
+            if model.isChecking {
+                Text("Checking…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else if let finished = model.lastCheckFinished {
                 Text("Last Check finished \(finished.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if let next = model.nextDailyCheck {
+                Text("Next Daily Check \(next.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if let tooSoon = model.fetchAllowanceWarning {
+                FetchAllowanceWarning(sources: tooSoon) { choice in
+                    Task { await model.resolveFetchAllowanceWarning(choice) }
+                }
+            }
+            if !model.sourcesSkipped.isEmpty {
+                Text("Skipped \(model.sourcesSkipped.map(\.source.name).joined(separator: ", ")): read too recently")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -176,5 +195,32 @@ private struct PostingTextView: View {
         .padding(12)
         .frame(width: 380)
         .onAppear { model.showedText(of: match) }
+    }
+}
+
+/// Check Now's warning about Sources read sooner than their Fetch Allowance permits (spec
+/// stories 18–19). "Skip them" is the default button.
+private struct FetchAllowanceWarning: View {
+    let sources: [SourceWithinFetchAllowance]
+    let choose: (FetchAllowanceChoice) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Some Sources were read recently")
+                .font(.callout.weight(.semibold))
+            ForEach(sources, id: \.source.id) { tooSoon in
+                Text("\(tooSoon.source.name) allows a read \(tooSoon.source.kind.fetchAllowance?.description ?? "less often"); next at \(tooSoon.readableAt.formatted(date: .omitted, time: .shortened)).")
+                    .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button("Check anyway") { choose(.checkAnyway) }
+                Button("Skip them") { choose(.skipThem) }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(8)
+        .background(Color.orange.opacity(0.12), in: .rect(cornerRadius: 6))
     }
 }

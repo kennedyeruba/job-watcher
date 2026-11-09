@@ -133,6 +133,23 @@ enum GreenhouseResponse {
     }
 }
 
+/// Tests read times of day in UTC, whatever the Mac's time zone.
+let utcCalendar: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC")!
+    return calendar
+}()
+
+/// A UTC date, as "2026-11-07 08:00".
+func utc(_ text: String) -> Date {
+    let formatter = DateFormatter()
+    formatter.calendar = utcCalendar
+    formatter.timeZone = utcCalendar.timeZone
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "yyyy-MM-dd HH:mm"
+    return formatter.date(from: text)!
+}
+
 /// A Watcher wired to fakes, with Canonical's Greenhouse board answering `reply` and the other
 /// seeded Sources answering empty.
 struct Harness {
@@ -150,7 +167,7 @@ struct Harness {
         transport = FakeTransport(replies)
         clock = FakeClock(Date(timeIntervalSince1970: 1_794_000_000))
         self.store = store
-        watcher = Watcher(transport: transport, clock: clock, store: store)
+        watcher = Watcher(transport: transport, clock: clock, store: store, calendar: utcCalendar)
     }
 
     init(canonicalLists jobs: [GreenhouseResponse.Job]) {
@@ -164,7 +181,7 @@ struct Harness {
 
     /// The same Watcher state seen by a freshly launched app.
     func relaunched() -> Watcher {
-        Watcher(transport: transport, clock: clock, store: store)
+        Watcher(transport: transport, clock: clock, store: store, calendar: utcCalendar)
     }
 }
 

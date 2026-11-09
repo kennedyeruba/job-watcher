@@ -59,6 +59,9 @@ public struct WatcherState: Codable, Sendable, Equatable {
     public var postings: [PostingRecord]
     public var roleFilter: RoleFilter
     public var locationFilter: LocationFilter
+    public var dailyCheckTime: DailyCheckTime
+    /// When the most recent Daily Check ran; Check Now doesn't count.
+    public var lastDailyCheck: Date?
 
     public init(
         lastCheckFinished: Date? = nil,
@@ -68,7 +71,9 @@ public struct WatcherState: Codable, Sendable, Equatable {
         baselinedSources: Set<SourceID> = [],
         postings: [PostingRecord] = [],
         roleFilter: RoleFilter = .default,
-        locationFilter: LocationFilter = .default
+        locationFilter: LocationFilter = .default,
+        dailyCheckTime: DailyCheckTime = .default,
+        lastDailyCheck: Date? = nil
     ) {
         self.lastCheckFinished = lastCheckFinished
         self.sources = sources
@@ -78,6 +83,8 @@ public struct WatcherState: Codable, Sendable, Equatable {
         self.postings = postings
         self.roleFilter = roleFilter
         self.locationFilter = locationFilter
+        self.dailyCheckTime = dailyCheckTime
+        self.lastDailyCheck = lastDailyCheck
     }
 }
 

@@ -11,6 +11,13 @@ final class AppModel {
     private(set) var sourcesNotRead: [SourceReadFailure] = []
     private(set) var isChecking = false
     private(set) var lastCheckFinished: Date?
+    /// Sources Check Now would read too soon, while the owner decides; nil otherwise.
+    private(set) var fetchAllowanceWarning: [SourceWithinFetchAllowance]?
+    /// Sources the last Check left unread because of their Fetch Allowance.
+    private(set) var sourcesSkipped: [SourceWithinFetchAllowance] = []
+    private(set) var dailyCheckTime: DailyCheckTime = .default
+    /// When the Daily Check is next due, as Watcher core says.
+    private(set) var nextDailyCheck: Date?
     private(set) var errorMessage: String?
     private(set) var sources: [SourceRecord] = []
     /// Each Source's open Postings and Matches, by Source.
@@ -42,7 +49,11 @@ final class AppModel {
             let watched = try await watcher.sources()
             let roles = try await watcher.roleFilter()
             let filter = try await watcher.locationFilter()
+            let time = try await watcher.dailyCheckTime()
+            let next = try await watcher.nextDailyCheck()
             guard version == listVersion else { return }
+            dailyCheckTime = time
+            nextDailyCheck = next
             matches = remembered
             await refreshCounts()
             lastCheckFinished = finished
@@ -56,12 +67,67 @@ final class AppModel {
         }
     }
 
+    /// Check Now (spec stories 16–19): runs straight away unless some Sources were read less
+    /// than their Fetch Allowance ago, in which case `fetchAllowanceWarning` names them and the
+    /// owner chooses with `resolveFetchAllowanceWarning(_:)`.
     func checkNow() async {
+        guard !isChecking else { return }
+        do {
+            let tooSoon = try await watcher.checkNowPreview()
+            if tooSoon.isEmpty {
+                await runCheck(named: "Check Now") { try await self.watcher.checkNow(.checkAnyway) }
+            } else {
+                fetchAllowanceWarning = tooSoon
+                AppLog.info("Check Now would read too soon: \(tooSoon.map(\.source.name))")
+            }
+        } catch {
+            errorMessage = "Check failed: \(error.localizedDescription)"
+            AppLog.error("Check Now preview threw: \(error)")
+        }
+    }
+
+    func resolveFetchAllowanceWarning(_ choice: FetchAllowanceChoice) async {
+        fetchAllowanceWarning = nil
+        AppLog.info("Check Now: \(choice == .skipThem ? "skipping" : "reading anyway") the Sources read too recently")
+        await runCheck(named: "Check Now") { try await self.watcher.checkNow(choice) }
+    }
+
+    /// Runs the Daily Check if Watcher core says it is due; the scheduler calls this.
+    func runDailyCheckIfDue(reason: String) async {
+        guard !isChecking else { return }
+        await runCheck(named: "Daily Check (\(reason))") { try await self.watcher.runDailyCheckIfDue() }
+    }
+
+    func setDailyCheckTime(_ time: DailyCheckTime) {
+        guard time != dailyCheckTime else { return }
+        dailyCheckTime = time
+        Task {
+            do {
+                try await watcher.setDailyCheckTime(time)
+                nextDailyCheck = try await watcher.nextDailyCheck()
+                AppLog.info("Daily Check time set to \(time.hour):\(String(format: "%02d", time.minute)); next \(nextDailyCheck.map { "\($0)" } ?? "unknown")")
+                onScheduleChange?()
+            } catch {
+                errorMessage = "Couldn't save the Daily Check time: \(error.localizedDescription)"
+                AppLog.error("Saving the Daily Check time threw: \(error)")
+            }
+        }
+    }
+
+    /// Called when the next Daily Check moves, so the scheduler can re-arm its timer.
+    var onScheduleChange: (() -> Void)?
+
+    /// Runs one Check, delivers its notifications and shows what it found. `check` returns nil
+    /// when there was nothing to do (a Daily Check that isn't due).
+    private func runCheck(named name: String, _ check: @escaping () async throws -> CheckResult?) async {
         isChecking = true
         defer { isChecking = false }
-        AppLog.info("Check Now started")
         do {
-            let result = try await watcher.checkNow()
+            guard let result = try await check() else {
+                nextDailyCheck = try await watcher.nextDailyCheck()
+                return
+            }
+            AppLog.info("\(name) started")
             // Deliver first: the Check is already saved, so its New Postings won't be new again.
             for notification in result.notifications {
                 await notifications.deliver(notification)
@@ -71,16 +137,19 @@ final class AppModel {
             await refreshCounts()
             sources = try await watcher.sources()
             sourcesNotRead = result.sourcesNotRead
+            sourcesSkipped = result.sourcesSkipped
             lastCheckFinished = result.finishedAt
+            nextDailyCheck = try await watcher.nextDailyCheck()
             errorMessage = nil
-            AppLog.info("Check Now finished: \(result.newMatches.count) new Matches, \(matches.count) remembered, \(result.sourcesNotRead.count) Sources not read")
+            AppLog.info("\(name) finished: \(result.newMatches.count) new Matches, \(matches.count) remembered, \(result.sourcesNotRead.count) Sources not read, skipped \(result.sourcesSkipped.map(\.source.name))")
             for failure in result.sourcesNotRead {
                 AppLog.error(failure.message)
             }
         } catch {
             errorMessage = "Check failed: \(error.localizedDescription)"
-            AppLog.error("Check Now threw: \(error)")
+            AppLog.error("\(name) threw: \(error)")
         }
+        onScheduleChange?()
     }
 
     /// Adds the company board a pasted link points to; Watcher core reads it straight away.
