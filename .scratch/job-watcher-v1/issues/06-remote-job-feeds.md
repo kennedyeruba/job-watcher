@@ -4,12 +4,12 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tests: a recorded fixture per feed (owner-captured) yields the expected Postings, IDs, titles, companies and locations
-- [ ] Tests: structured location fields drive the Location Filter (e.g. a Himalayas role restricted to the US is rejected; a worldwide one accepted)
-- [ ] Tests: each Source kind reports the Fetch Allowance above
-- [ ] Owner checklist: Check Now returns Matches from each feed; clicking one opens the original posting
+- [x] Tests: a recorded fixture per feed (owner-captured) yields the expected Postings, IDs, titles, companies and locations
+- [x] Tests: structured location fields drive the Location Filter (e.g. a Himalayas role restricted to the US is rejected; a worldwide one accepted)
+- [x] Tests: each Source kind reports the Fetch Allowance above
+- [x] Owner checklist: Check Now returns Matches from each feed; clicking one opens the original posting
 
 Spec: `.scratch/job-watcher-v1/spec.md`
 
@@ -24,3 +24,9 @@ Spec: `.scratch/job-watcher-v1/spec.md`
 - **Remote OK** serves some text as UTF-8 misread as Latin-1 ("Sothebyâs"), which is put right.
 - **Adding back:** pasting any link on one of the five boards' sites adds that board back after it was removed. While it's a Source, the link is refused as a duplicate.
 - Recorded fixtures (2026-11-08, 23:10 UTC) give these Matches under the default filter: We Work Remotely 66 (of 158 Postings), Remote OK 16 (all with no stated location), Remotive 3, Himalayas 14 (first page only), Jobicy 13. The expected values come from a Python port of both filters, which reproduces Canonical's pinned 108 / 87.
+
+**2026-11-09, agent:** All acceptance criteria are met. After one test fix (the pre-ticket-05 store test also had to clear the seeded-Sources record), `swift test` passes 89/89 and Xcode Product > Test passes (14:57). The owner's run (`.logs/app.log`, 14:57–15:02):
+- On launch, the existing store gained the five remote-jobs boards. The first Check read all 13 Sources, including WWR's 5 feeds and Himalayas' 5 pages. Every read returned 200 and none failed.
+- Matches went from 127 to 278 (the new boards' Baselines), with no notification.
+- Clicking WWR Matches opened their original postings on weworkremotely.com.
+- An edit to the Role Filter and its undo re-applied to the stored Postings (252, then 278 Matches).
