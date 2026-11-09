@@ -30,4 +30,4 @@ Spec: `.scratch/job-watcher-v1/spec.md`
 
 Follow-up from the owner's screenshot: a line without "|" that says "Acme is hiring …" now gives company Acme and the rest as the title, and a Match with no company or location no longer shows a blank second line. The recorded thread still gives 16 / 7 / 64 / 109 Matches. The counts above the list and on the Sources screen were added at the owner's request.
 
-**2026-11-09, agent:** At the owner's request, job seekers' comments are no longer Postings: a first line that opens "I'm" or "I am" without mentioning hiring. The recorded thread loses 2 Postings, leaving 14 Matches under the default filter (7 with "no stated location" off, 62 under Any remote, 107 under Anywhere).
+**2026-11-09, agent:** At the owner's request, job seekers' comments are no longer Postings: a first line that opens "I'm" or "I am" without mentioning hiring. The recorded thread loses 2 Postings, leaving 14 Matches under the default filter (7 with "no stated location" off, 62 under Any remote, 107 under Anywhere). Job seekers already remembered are left out of the next read too, so they become Closed Postings and are purged 30 days later.

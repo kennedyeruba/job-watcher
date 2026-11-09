@@ -51,7 +51,10 @@ enum HackerNews {
         }
 
         return comments.compactMap { id in
-            if let posting = known[String(id)] { return posting }
+            if let posting = known[String(id)] {
+                // Remembered before job seekers were left out.
+                return isJobSeeker(HackerNewsText.firstLine(of: posting.fullText ?? "")) ? nil : posting
+            }
             guard let item = read[id] ?? nil, item.deleted != true, item.dead != true,
                   let text = item.text, !text.isEmpty, !isJobSeeker(HackerNewsText.firstLine(of: text))
             else { return nil }

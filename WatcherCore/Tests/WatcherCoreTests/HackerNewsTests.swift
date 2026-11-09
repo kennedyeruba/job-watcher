@@ -227,13 +227,32 @@ struct HackerNewsTests {
         serve(harness, stories: [(november.story, november.title, [
             (21, "I'm Ama Mensah, a backend engineer in Accra looking for remote work."),
             (22, "I am a frontend developer open to offers | Remote"),
-            (23, "I&#x27;m hiring a backend engineer for Acme | REMOTE (Worldwide)"),
+            (23, "I&#x27;m hiring a backend engineer at Acme, remote worldwide.<p>Write to me."),
             (24, "Globex | Frontend Engineer | REMOTE (Worldwide)"),
         ])])
 
         _ = try await harness.watcher.checkNow()
 
         #expect(try await hackerNewsMatches(in: harness).map { $0.posting.postingID } == ["23", "24"])
+    }
+
+    @Test func aJobSeekerRememberedEarlierIsNoLongerListed() async throws {
+        let harness = Harness(canonicalLists: [])
+        let seeker = "I'm Ama Mensah, a backend engineer in Accra."
+        serve(harness, stories: [(november.story, november.title, [(21, seeker)])])
+        let hackerNews = try #require(try await harness.watcher.sources().first { $0.source.kind == .hackerNews })
+        var state = try await harness.store.load()
+        state.baselinedSources.insert(hackerNews.id)
+        state.postings.append(PostingRecord(
+            posting: Posting(
+                sourceID: hackerNews.id, postingID: "21", title: seeker, company: "", location: "", locations: [],
+                url: URL(string: "https://news.ycombinator.com/item?id=21")!, fullText: seeker),
+            firstSeen: harness.clock.now(), closedAt: nil, isRead: true))
+        try await harness.store.save(state)
+
+        _ = try await harness.watcher.checkNow()
+
+        #expect(try await hackerNewsMatches(in: harness).map(\.isClosed) == [true])
     }
 
     @Test func deletedAndDeadCommentsAreNotPostings() async throws {
