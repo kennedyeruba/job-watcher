@@ -9,7 +9,7 @@
 - [ ] Owner checklist: on first run, the login-item approval and notification prompt appear; after restart the app is running
 - [ ] Owner checklist: turning launch at login off in settings removes it from Login Items
 - [ ] Owner checklist: declining notifications shows the in-app note
-- [ ] Any decision logic (e.g. whether to show the note) is tested through the seam
+- [x] Any decision logic (e.g. whether to show the note) is tested through the seam
 
 Spec: `.scratch/job-watcher-v1/spec.md`
 
@@ -18,3 +18,8 @@ Spec: `.scratch/job-watcher-v1/spec.md`
 **2026-11-09, agent:** Implemented; waiting on the owner's `swift test`, Xcode build and checklist run. Decisions:
 - **Launch at login** is registered with `SMAppService.mainApp` once, on first run. Watcher core's `claimFirstRunLaunchAtLogin()` is true only the first time, so a store from before this ticket gets it on its next launch, and turning it off later stays off. Settings has a switch that shows the real status, read again each time the popover or settings open. While macOS waits for approval, it says so and offers an "Open Login Items" button.
 - **Notifications:** permission is asked at launch, and macOS prompts only the first time. The permission is read again whenever the popover opens. When it's denied, `NotificationNote.forPermission` gives the note shown above the list, with an "Open Notification Settings" button.
+
+**2026-11-09, agent:** `swift test` passes 139/139 and Xcode Product > Test passes (18:41). The owner's run so far (`.logs/app.log`, 18:41–18:44):
+- The first launch with this build turned on launch at login, and its status read "on" straight away.
+- The settings switch turned it off (18:43) and back on (18:44).
+- Still to verify: the app running after a restart; turning it off removing it from Login Items, as seen in System Settings; and the note with notifications turned off. The log shows notifications as allowed at each popover open, so they weren't turned off.
