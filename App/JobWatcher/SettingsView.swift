@@ -35,11 +35,27 @@ struct SettingsView: View {
     private var settings: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Daily Check").font(.subheadline.weight(.semibold))
-            DatePicker("Check every day at", selection: dailyCheckTime, displayedComponents: .hourAndMinute)
-            Text("If your Mac is asleep or off then, it checks as soon as it wakes. At most one Daily Check a day.")
+            Text("Checks every Source once a day. If your Mac is asleep or off then, it checks as soon as it wakes.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Grid(alignment: .leading, verticalSpacing: 6) {
+                GridRow {
+                    Text("Time")
+                    DatePicker("Time", selection: dailyCheckTime, displayedComponents: .hourAndMinute)
+                        .datePickerStyle(.field)
+                        .labelsHidden()
+                        .fixedSize()
+                }
+                if let next = model.nextDailyCheck {
+                    GridRow {
+                        Text("Next")
+                        Text(next.formatted(.relative(presentation: .named)).capitalizedFirst
+                             + ", " + next.formatted(date: .omitted, time: .shortened))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
 
             Divider()
 
@@ -175,4 +191,9 @@ private extension LocationFilter.Option {
         case .anywhere: "No location filtering."
         }
     }
+}
+
+private extension String {
+    /// "in 16 hours" → "In 16 hours".
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
