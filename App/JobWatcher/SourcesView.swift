@@ -41,7 +41,7 @@ struct SourcesView: View {
                         if confirmingRemoval == record.id {
                             confirmRemoval(of: record)
                         } else {
-                            SourceRow(record: record) {
+                            SourceRow(record: record, count: model.sourceCounts[record.id]) {
                                 model.setSource(record.id, isOn: !record.isOn)
                             } remove: {
                                 confirmingRemoval = record.id
@@ -82,6 +82,7 @@ struct SourcesView: View {
 
 private struct SourceRow: View {
     let record: SourceRecord
+    let count: SourceCount?
     let toggle: () -> Void
     let remove: () -> Void
 
@@ -109,6 +110,16 @@ private struct SourceRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            if let count {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("\(count.matches) Matches")
+                        .font(.callout.monospacedDigit())
+                    Text("of \(count.openPostings) Postings")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                .help("\(count.matches) Matches in the list; \(count.openPostings) Postings listed when last read")
+            }
             Button(action: remove) {
                 Image(systemName: "trash")
             }

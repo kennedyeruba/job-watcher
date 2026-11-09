@@ -81,4 +81,24 @@ extension WatcherState {
             }
             .map { Match($0.element) }
     }
+
+    func sourceCounts() -> [SourceCount] {
+        var open: [SourceID: Int] = [:]
+        var matched: [SourceID: Int] = [:]
+        for record in postings {
+            let id = record.posting.sourceID
+            if record.closedAt == nil { open[id, default: 0] += 1 }
+            if isMatch(record.posting) { matched[id, default: 0] += 1 }
+        }
+        return sources.map { SourceCount(sourceID: $0.id, openPostings: open[$0.id] ?? 0, matches: matched[$0.id] ?? 0) }
+    }
+}
+
+/// One Source's share of what job-watcher remembers.
+public struct SourceCount: Sendable, Equatable {
+    public let sourceID: SourceID
+    /// Postings the Source listed when last read; Closed Postings aren't counted.
+    public let openPostings: Int
+    /// Matches from the Source in the list, open or closed, as `matches()` gives them.
+    public let matches: Int
 }

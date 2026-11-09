@@ -256,6 +256,31 @@ struct SourcesTests {
         #expect(try await harness.watcher.matches().map(\.posting.postingID) == ["101"])
     }
 
+    // MARK: Counts
+
+    @Test func eachSourceCountsItsOpenPostingsAndMatches() async throws {
+        let harness = Harness(canonicalLists: [
+            .init(id: 101, title: "Backend Engineer", location: "EMEA"),
+            .init(id: 102, title: "Frontend Engineer", location: "Home Based - Americas"),
+            .init(id: 103, title: "Accountant", location: "EMEA"),
+        ])
+        _ = try await harness.watcher.checkNow()
+        harness.canonicalLists([
+            .init(id: 102, title: "Frontend Engineer", location: "Home Based - Americas"),
+            .init(id: 103, title: "Accountant", location: "EMEA"),
+        ])
+        _ = try await harness.watcher.checkNow()
+
+        let counts = try await harness.watcher.sourceCounts()
+
+        #expect(counts.count == seededSourceCount)
+        let canonical = try #require(counts.first)
+        #expect(canonical.openPostings == 2, "101 is closed")
+        #expect(canonical.matches == 1, "the closed Backend Engineer is still in the list")
+        #expect(counts.dropFirst().allSatisfy { $0.openPostings == 0 && $0.matches == 0 })
+        #expect(counts.map { $0.sourceID } == (try await harness.watcher.sources()).map { $0.id })
+    }
+
     // MARK: Last successful read
 
     @Test func aSuccessfulReadIsRememberedAndAFailedOneIsNot() async throws {

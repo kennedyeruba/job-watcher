@@ -49,6 +49,9 @@ struct MenuContent: View {
                 .help("Settings")
             }
 
+            Text("\(model.matches.count) Matches · \(model.totalOpenPostings) open Postings from \(model.sources.count) Sources")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             if let finished = model.lastCheckFinished {
                 Text("Last Check finished \(finished.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption)

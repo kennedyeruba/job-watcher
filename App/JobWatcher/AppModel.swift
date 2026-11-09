@@ -13,6 +13,8 @@ final class AppModel {
     private(set) var lastCheckFinished: Date?
     private(set) var errorMessage: String?
     private(set) var sources: [SourceRecord] = []
+    /// Each Source's open Postings and Matches, by Source.
+    private(set) var sourceCounts: [SourceID: SourceCount] = [:]
     private(set) var isAddingSource = false
     private(set) var addSourceMessage: String?
     private(set) var roleFilter: RoleFilter = .default
@@ -42,6 +44,7 @@ final class AppModel {
             let filter = try await watcher.locationFilter()
             guard version == listVersion else { return }
             matches = remembered
+            await refreshCounts()
             lastCheckFinished = finished
             sources = watched
             roleFilter = roles
@@ -65,6 +68,7 @@ final class AppModel {
             }
             listVersion += 1
             matches = try await watcher.matches()
+            await refreshCounts()
             sources = try await watcher.sources()
             sourcesNotRead = result.sourcesNotRead
             lastCheckFinished = result.finishedAt
@@ -90,6 +94,7 @@ final class AppModel {
             listVersion += 1
             sources = try await watcher.sources()
             matches = try await watcher.matches()
+            await refreshCounts()
             if let failure = added.readFailure {
                 addSourceMessage = "Added \(added.source.name), but \(failure.message.prefix(1).lowercased() + failure.message.dropFirst()). It will be read again on the next Check."
                 AppLog.error("Added Source \(added.source.name) from \(link); first read failed: \(failure.message)")
@@ -116,6 +121,7 @@ final class AppModel {
                 try await watcher.removeSource(id)
                 sources = try await watcher.sources()
                 matches = try await watcher.matches()
+                await refreshCounts()
                 AppLog.info("Removed Source \(id.rawValue)")
             } catch {
                 errorMessage = "Couldn't remove the Source: \(error.localizedDescription)"
@@ -150,6 +156,7 @@ final class AppModel {
             try await watcher.setRoleFilter(filter)
             roleFilter = try await watcher.roleFilter()
             matches = try await watcher.matches()
+            await refreshCounts()
             AppLog.info("Role Filter set to include \(roleFilter.include), exclude \(roleFilter.exclude): \(matches.count) Matches")
         } catch {
             errorMessage = "Couldn't save the Role Filter: \(error.localizedDescription)"
@@ -172,11 +179,25 @@ final class AppModel {
         do {
             try await watcher.setLocationFilter(filter)
             matches = try await watcher.matches()
+            await refreshCounts()
             AppLog.info("Location Filter set to \(filter.option.rawValue), Home Region \(filter.homeRegion), no stated location \(filter.countsNoStatedLocation): \(matches.count) Matches")
         } catch {
             errorMessage = "Couldn't save the Location Filter: \(error.localizedDescription)"
             if let saved = try? await watcher.locationFilter() { locationFilter = saved }
             AppLog.error("Saving the Location Filter threw: \(error)")
+        }
+    }
+
+    /// Open Postings across every Source.
+    var totalOpenPostings: Int {
+        sourceCounts.values.map(\.openPostings).reduce(0, +)
+    }
+
+    private func refreshCounts() async {
+        do {
+            sourceCounts = Dictionary(uniqueKeysWithValues: try await watcher.sourceCounts().map { ($0.sourceID, $0) })
+        } catch {
+            AppLog.error("Counting Postings threw: \(error)")
         }
     }
 

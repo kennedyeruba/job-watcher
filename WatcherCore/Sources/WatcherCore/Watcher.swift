@@ -75,6 +75,12 @@ public actor Watcher {
         try await exclusively { try await loadState().matches() }
     }
 
+    /// How many Postings each Source lists and how many of its Matches are remembered, for
+    /// every Source in the order they were added.
+    public func sourceCounts() async throws -> [SourceCount] {
+        try await exclusively { try await loadState().sourceCounts() }
+    }
+
     // MARK: Sources
 
     /// The Sources being watched, in the order they were added.
