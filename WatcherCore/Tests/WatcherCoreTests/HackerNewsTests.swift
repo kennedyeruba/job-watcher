@@ -95,6 +95,9 @@ struct HackerNewsTests {
         #expect(jpMorgan.posting.title == "Lead Software Engineer")
         #expect(jpMorgan.posting.locations == ["ONSITE (Jersey City, NJ)"])
         #expect(jpMorgan.posting.isRemote == false)
+        let duranta = try #require(all.first { $0.posting.postingID == "50340942" })
+        #expect(duranta.posting.company == "Duranta")
+        #expect(duranta.posting.title.hasPrefix("Computer vision engineer, enterprise account representative"))
         let seal = try #require(all.first { $0.posting.postingID == "50424162" })
         #expect(seal.posting.company == "Seal (YC S20)")
         #expect(seal.posting.location == "London | ONSITE")
@@ -114,6 +117,11 @@ struct HackerNewsTests {
          "Acme", "Software Engineer | Python, React, AI Agents", ["Remote (EU)"]),
         ("Software Engineer — Remote — US Only", "", "Software Engineer — Remote — US Only", ["Remote", "US Only"]),
         ("Acme | Multiple roles | Remote", "Acme", "Multiple roles", ["Remote"]),
+        ("Duranta (https://getduranta.com/) is hiring a computer vision engineer, and sales representatives.",
+         "Duranta", "Computer vision engineer, and sales representatives.", []),
+        ("Rapiscan Systems and its parent company OSI are hiring for a service engineer.",
+         "Rapiscan Systems and its parent company OSI", "Service engineer.", []),
+        ("We are hiring an engineer at Acme.", "", "We are hiring an engineer at Acme.", []),
     ])
     func firstLine(line: String, company: String, title: String, locations: [String]) async throws {
         let posting = try await posting(fromComment: line + "<p>We build things.")

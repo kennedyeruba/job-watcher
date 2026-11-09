@@ -4,12 +4,12 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tests: a recorded thread fixture yields one Posting per top-level comment, with first-line parsing for common formats and HTML entities
-- [ ] Tests: a new month's thread is followed automatically and its comments are New Postings
-- [ ] Tests: the filters apply to the first line only
-- [ ] Owner checklist: HN Matches appear; opening one shows its full text in the app
+- [x] Tests: a recorded thread fixture yields one Posting per top-level comment, with first-line parsing for common formats and HTML entities
+- [x] Tests: a new month's thread is followed automatically and its comments are New Postings
+- [x] Tests: the filters apply to the first line only
+- [x] Owner checklist: HN Matches appear; opening one shows its full text in the app
 
 Spec: `.scratch/job-watcher-v1/spec.md`
 
@@ -22,3 +22,10 @@ Spec: `.scratch/job-watcher-v1/spec.md`
 - **Known limits:** a role written only in the body, such as "Fly.io | REMOTE | Full time", isn't a Match. A place this doesn't recognise, such as a small city with no country, counts as No Stated Location.
 - `scripts/capture-fixtures.sh hn` captures only Hacker News, through `scripts/capture-hn.py`.
 - The recorded November thread (253 comments, 212 live) gives 16 Matches under the default filter, 7 with "no stated location" off, 64 under Any remote and 109 under Anywhere. The expected values come from a Python port of the parser and both filters.
+
+**2026-11-09, agent:** All acceptance criteria are met. After one compile fix (the fetch closure has to escape into the comment-reading tasks), `swift test` passes 102/102 and Xcode Product > Test passes (15:23). The owner's run (`.logs/app.log`, 15:23–15:40):
+- Check Now read every Source, including the November thread: 242 Hacker News requests, 0 Sources not read.
+- Matches went from 278 to 294: the 16 Hacker News Matches the tests predict, recorded as the Baseline with no notification.
+- Opening Voluntas' Match showed its full text in the app.
+
+Follow-up from the owner's screenshot: a line without "|" that says "Acme is hiring …" now gives company Acme and the rest as the title, and a Match with no company or location no longer shows a blank second line. The recorded thread still gives 16 / 7 / 64 / 109 Matches. The counts above the list and on the Sources screen were added at the owner's request.

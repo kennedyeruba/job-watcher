@@ -112,7 +112,8 @@ enum HackerNewsText {
 /// `Company | Role | Location | REMOTE | …`. The parts after the company are sorted into roles,
 /// places, and details such as pay and contract type; a part over 100 characters is prose and
 /// is left out. A line without "|" is all title, with its places read from the pieces between
-/// dashes, as in "Software Engineer — Remote — US Only".
+/// dashes, as in "Software Engineer — Remote — US Only"; when it says "Acme is hiring …", Acme
+/// is the company and the rest is the title.
 struct FirstLine {
     let company: String
     let title: String
@@ -124,10 +125,13 @@ struct FirstLine {
         let parts = line.split(separator: "|").map { String($0).trimmed }.filter { !$0.isEmpty }
         var roles: [String] = []
         var places: [String] = []
+        var hiringTitle: String?
         if parts.count >= 2 {
             company = Self.withoutLinks(parts[0])
         } else {
-            company = ""
+            let hiring = Self.hiring(in: line.trimmed)
+            company = hiring?.company ?? ""
+            hiringTitle = hiring?.title
             let pieces = line.replacingOccurrences(of: #"\s+-\s+|[—–]"#, with: "\u{1}", options: .regularExpression)
                 .split(separator: "\u{1}").map { String($0).trimmed }.filter { !$0.isEmpty }
             places = pieces.count >= 2 ? pieces.filter { !Self.isRole($0) && Self.isPlace($0) } : []
@@ -146,7 +150,7 @@ struct FirstLine {
             }
         }
         let rest = parts.count >= 2 ? parts.dropFirst().joined(separator: " | ") : line.trimmed
-        title = roles.isEmpty ? rest : roles.joined(separator: " | ")
+        title = roles.isEmpty ? hiringTitle ?? rest : roles.joined(separator: " | ")
         locations = places
         let words = places.map(Phrases.words(in:))
         if words.contains(where: { w in PlaceNames.remoteTerms.contains { Phrases.contains($0, in: w) } }) {
@@ -188,6 +192,17 @@ struct FirstLine {
         }
         let words = Phrases.words(in: part)
         return detailTerms.contains { Phrases.contains($0, in: words) }
+    }
+
+    /// "Duranta is hiring a computer vision engineer, …" → ("Duranta", "Computer vision
+    /// engineer, …"). Lines in the first person ("We are hiring …") aren't split.
+    private static func hiring(in line: String) -> (company: String, title: String)? {
+        guard let match = line.firstMatch(of: /(?i)^(.{1,80}?)\s+(?:is|are)\s+hiring\s+(?:for\s+)?(.+)$/) else { return nil }
+        let company = withoutLinks(String(match.1)).trimmingCharacters(in: CharacterSet(charactersIn: " -–—,:"))
+        guard !company.isEmpty, company.firstMatch(of: /(?i)^(we|i|i'm|i am|our)\b/) == nil else { return nil }
+        let role = String(match.2).trimmed.replacing(/(?i)^(a|an)\s+/, with: "")
+        guard let first = role.first else { return nil }
+        return (company, first.uppercased() + role.dropFirst())
     }
 
     private static func bracketed(in part: String) -> [String] {

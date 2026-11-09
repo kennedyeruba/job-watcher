@@ -104,6 +104,14 @@ private struct MatchRow: View {
     let open: () -> Void
     @State private var isHovered = false
 
+    /// "Company · Location", with "Closed" first for a Closed Posting; empty when there's
+    /// nothing to say, so the row has no blank line.
+    private var subtitle: String {
+        ([match.isClosed ? "Closed" : ""] + [match.posting.companyAndLocation])
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
     var body: some View {
         Button(action: open) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -116,10 +124,12 @@ private struct MatchRow: View {
                         .strikethrough(match.isClosed)
                         .foregroundStyle(match.isClosed ? .secondary : .primary)
                         .lineLimit(1)
-                    Text(match.isClosed ? "Closed · \(match.posting.companyAndLocation)" : match.posting.companyAndLocation)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    if !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
             }
             .padding(.vertical, 4)
