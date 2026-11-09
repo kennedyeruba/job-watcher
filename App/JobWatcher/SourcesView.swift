@@ -49,6 +49,8 @@ struct SourcesView: View {
                         }
                     }
                 }
+                // Room for the overlay scroll bar, so it doesn't cover the bin icons.
+                .padding(.trailing, 14)
             }
             .frame(height: min(CGFloat(max(model.sources.count, 1)) * 60, 420))
         }
