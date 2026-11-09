@@ -53,7 +53,7 @@ enum HackerNews {
         return comments.compactMap { id in
             if let posting = known[String(id)] { return posting }
             guard let item = read[id] ?? nil, item.deleted != true, item.dead != true,
-                  let text = item.text, !text.isEmpty
+                  let text = item.text, !text.isEmpty, !isJobSeeker(HackerNewsText.firstLine(of: text))
             else { return nil }
             return posting(commentID: id, html: text, of: source)
         }
@@ -73,6 +73,12 @@ enum HackerNews {
             url: URL(string: "https://news.ycombinator.com/item?id=\(commentID)")!,
             fullText: HackerNewsText.plainText(of: html)
         )
+    }
+
+    /// A comment by someone looking for work rather than hiring, which breaks the thread's rules:
+    /// its first line opens "I'm" or "I am" and doesn't mention hiring ("I'm hiring a …" is kept).
+    static func isJobSeeker(_ firstLine: String) -> Bool {
+        firstLine.firstMatch(of: /(?i)^(i'm|i’m|i am)\b/) != nil && firstLine.firstMatch(of: /(?i)\bhiring\b/) == nil
     }
 
     struct NoStory: Error {}

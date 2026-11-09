@@ -67,9 +67,11 @@ struct HackerNewsTests {
 
         #expect(result.sourcesNotRead.isEmpty)
         #expect(result.notifications.isEmpty, "the first read is the Baseline")
-        // 109 of the 212 Postings pass the Role Filter; 16 are open to Ghana or state no location.
+        // 107 of the 210 Postings (212 live comments less 2 job seekers) pass the Role Filter;
+        // 14 are open to Ghana or state no location.
         let matches = try await hackerNewsMatches(in: harness)
-        #expect(matches.count == 16)
+        #expect(matches.count == 14)
+        #expect(!matches.contains { $0.posting.postingID == "50382899" }, "a job seeker: \"I'm Rajneesh Verma, …\"")
         let devOps = try #require(matches.first { $0.posting.postingID == "50338732" })
         #expect(devOps.posting.company == "Simple Analytics")
         #expect(devOps.posting.title == "DevOps Engineer")
@@ -85,11 +87,11 @@ struct HackerNewsTests {
         #expect(try await hackerNewsMatches(in: harness).count == 7)
 
         try await harness.watcher.setLocationFilter(anyRemote)
-        #expect(try await hackerNewsMatches(in: harness).count == 64)
+        #expect(try await hackerNewsMatches(in: harness).count == 62)
 
         try await harness.watcher.setLocationFilter(anywhere)
         let all = try await hackerNewsMatches(in: harness)
-        #expect(all.count == 109)
+        #expect(all.count == 107)
         let jpMorgan = try #require(all.first { $0.posting.postingID == "50340287" })
         #expect(jpMorgan.posting.company == "JPMorganChase")
         #expect(jpMorgan.posting.title == "Lead Software Engineer")
@@ -218,6 +220,20 @@ struct HackerNewsTests {
         #expect(!sent.contains(hackerNewsItemURL(21)))
         #expect(result.newMatches.map { $0.posting.postingID } == ["22"])
         #expect(try await hackerNewsMatches(in: harness).count == 2)
+    }
+
+    @Test func jobSeekersCommentsAreNotPostings() async throws {
+        let harness = Harness(canonicalLists: [])
+        serve(harness, stories: [(november.story, november.title, [
+            (21, "I'm Ama Mensah, a backend engineer in Accra looking for remote work."),
+            (22, "I am a frontend developer open to offers | Remote"),
+            (23, "I&#x27;m hiring a backend engineer for Acme | REMOTE (Worldwide)"),
+            (24, "Globex | Frontend Engineer | REMOTE (Worldwide)"),
+        ])])
+
+        _ = try await harness.watcher.checkNow()
+
+        #expect(try await hackerNewsMatches(in: harness).map { $0.posting.postingID } == ["23", "24"])
     }
 
     @Test func deletedAndDeadCommentsAreNotPostings() async throws {
