@@ -37,14 +37,25 @@ func himalayasURLs(country: String = "Ghana") -> [URL] {
     (1...5).map { URL(string: "https://himalayas.app/jobs/api/search?q=engineer&country=\(country)&sort=recent&page=\($0)")! }
 }
 
-/// The remote-jobs boards seeded on first run (spec story 1): every URL one read of each sends.
+let hackerNewsUserURL = URL(string: "https://hacker-news.firebaseio.com/v0/user/whoishiring.json")!
+
+func hackerNewsItemURL(_ id: Int) -> URL {
+    URL(string: "https://hacker-news.firebaseio.com/v0/item/\(id).json")!
+}
+
+/// The "Who is hiring" story the harness's Hacker News Source finds, with no comments.
+let emptyHiringStoryID = 40_000_001
+
+/// The remote-jobs boards and Hacker News, seeded on first run (spec story 1): every URL one read
+/// of each sends when Hacker News's thread has no comments.
 let seededRemoteJobBoardURLs: [URL] = weWorkRemotelyURLs + [remoteOKURL, remotiveURL] + himalayasURLs() + [jobicyURL]
+    + [hackerNewsUserURL, hackerNewsItemURL(emptyHiringStoryID)]
 
 /// Every URL a Check of the seeded Sources sends.
 let seededSourceURLs = seededBoardURLs + seededRemoteJobBoardURLs
 
-/// How many Sources are seeded: 8 company boards and 5 remote-jobs boards.
-let seededSourceCount = 13
+/// How many Sources are seeded: 8 company boards, 5 remote-jobs boards and Hacker News.
+let seededSourceCount = 14
 
 /// An empty board in each Source kind's format.
 let emptyGreenhouseBoard = Reply.ok(Data(#"{"jobs": [], "meta": {"total": 0}}"#.utf8))
@@ -60,6 +71,10 @@ func emptyReply(for url: URL) -> Reply {
     case "weworkremotely.com": emptyRSSFeed
     case "remoteok.com": emptyRemoteOKFeed
     case "remotive.com", "himalayas.app", "jobicy.com": emptyJobsList
+    case "hacker-news.firebaseio.com":
+        url == hackerNewsUserURL
+            ? HackerNewsResponse.user(submitted: [emptyHiringStoryID])
+            : HackerNewsResponse.story(id: emptyHiringStoryID, title: "Ask HN: Who is hiring? (November 2026)", comments: [])
     default: emptyGreenhouseBoard
     }
 }
@@ -158,4 +173,27 @@ func matchedTitles(_ titles: [String]) async throws -> [String] {
     let harness = Harness(canonical: .ok(GreenhouseResponse.body(titles: titles)))
     _ = try await harness.watcher.checkNow()
     return try await harness.watcher.matches().map(\.posting.title)
+}
+
+/// Hacker News Firebase API responses in the documented shape, for hand-written cases.
+enum HackerNewsResponse {
+    static func user(submitted: [Int]) -> Reply {
+        json(["id": "whoishiring", "created": 1_301_000_000, "karma": 1, "submitted": submitted])
+    }
+
+    static func story(id: Int, title: String, comments: [Int]) -> Reply {
+        json(["by": "whoishiring", "id": id, "kids": comments, "time": 1_793_000_000, "title": title, "type": "story"])
+    }
+
+    static func comment(id: Int, parent: Int, html: String) -> Reply {
+        json(["by": "someone", "id": id, "parent": parent, "text": html, "time": 1_793_000_100, "type": "comment"])
+    }
+
+    static func deletedComment(id: Int, parent: Int) -> Reply {
+        json(["deleted": true, "id": id, "parent": parent, "time": 1_793_000_100, "type": "comment"])
+    }
+
+    private static func json(_ object: [String: Any]) -> Reply {
+        .ok(try! JSONSerialization.data(withJSONObject: object))
+    }
 }

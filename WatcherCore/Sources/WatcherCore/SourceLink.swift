@@ -76,6 +76,7 @@ enum SourceLink {
         case "remotive.com", "remotive.io": .remotive
         case "himalayas.app": .himalayas
         case "jobicy.com": .jobicy
+        case "news.ycombinator.com": .hackerNews
         default: nil
         }
     }

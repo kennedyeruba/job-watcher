@@ -47,6 +47,15 @@ extension WatcherState {
         return newPostings
     }
 
+    /// The Postings remembered for a Source, open or closed, by the Source's own ID for them.
+    func knownPostings(of sourceID: SourceID) -> [String: Posting] {
+        var known: [String: Posting] = [:]
+        for record in postings where record.posting.sourceID == sourceID {
+            known[record.posting.postingID] = record.posting
+        }
+        return known
+    }
+
     /// Removes Closed Postings that closed at least `closedPostingLifetime` before `now`.
     mutating func purgeClosedPostings(at now: Date) {
         postings.removeAll { record in

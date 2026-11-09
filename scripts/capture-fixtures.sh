@@ -1,7 +1,8 @@
 #!/bin/bash
 # Saves real Source responses as test fixtures. The owner runs this on the Mac, because the
 # coding agent's network can't reach the job boards:
-#   scripts/capture-fixtures.sh
+#   scripts/capture-fixtures.sh           (every fixture)
+#   scripts/capture-fixtures.sh hn        (only fixtures whose name contains "hn")
 # Each response goes to WatcherCore/Tests/WatcherCoreTests/Fixtures/<name>. A failed download
 # leaves any existing fixture untouched. Output is also written to .logs/capture.log.
 set -uo pipefail
@@ -27,16 +28,30 @@ fixtures=(
     "remotive-software-development.json|https://remotive.com/api/remote-jobs?category=software-development"
     "himalayas-ghana-engineer-1.json|https://himalayas.app/jobs/api/search?q=engineer&country=Ghana&sort=recent&page=1"
     "jobicy-engineering.json|https://jobicy.com/api/jobs?industry=engineering&count=100"
+    # The latest Hacker News "Who is hiring?" thread, followed by scripts/capture-hn.py.
+    "hn-whoishiring.json|hn"
 )
+
+only="${1:-}"
 
 main() {
     local failed=0 entry name url tmp
-    echo "Capturing ${#fixtures[@]} fixture(s) at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "Capturing ${only:+fixtures matching '$only' of }${#fixtures[@]} fixture(s) at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     for entry in "${fixtures[@]}"; do
         name="${entry%%|*}"
         url="${entry#*|}"
+        [[ -n "$only" && "$name" != *"$only"* ]] && continue
         tmp="$(mktemp)"
-        if curl -fsSL --max-time 60 -A "job-watcher-capture/0.1" -o "$tmp" "$url"; then
+        if [[ "$url" == "hn" ]]; then
+            if python3 "$repo/scripts/capture-hn.py" "$tmp"; then
+                mv "$tmp" "$fixtures_dir/$name"
+                echo "saved $name ($(wc -c <"$fixtures_dir/$name" | tr -d ' ') bytes)"
+            else
+                rm -f "$tmp"
+                echo "FAILED $name"
+                failed=1
+            fi
+        elif curl -fsSL --max-time 60 -A "job-watcher-capture/0.1" -o "$tmp" "$url"; then
             mv "$tmp" "$fixtures_dir/$name"
             echo "saved $name ($(wc -c <"$fixtures_dir/$name" | tr -d ' ') bytes) from $url"
         else

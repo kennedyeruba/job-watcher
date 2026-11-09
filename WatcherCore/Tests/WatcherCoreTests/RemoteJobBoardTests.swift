@@ -315,7 +315,7 @@ struct RemoteJobBoardTests {
         let byKind = Dictionary(allowances, uniquingKeysWith: { first, _ in first })
         #expect(byKind["Remotive"] == 6 * 60 * 60)
         #expect(byKind["Jobicy"] == 60 * 60)
-        for kind in ["Greenhouse", "Ashby", "Lever", "We Work Remotely", "Remote OK", "Himalayas"] {
+        for kind in ["Greenhouse", "Ashby", "Lever", "We Work Remotely", "Remote OK", "Himalayas", "Hacker News “Who is hiring”"] {
             #expect(byKind[kind] == .some(nil), "\(kind) states no Fetch Allowance")
         }
         #expect(SourceKind.remotive.fetchAllowance?.description == "once every 6 hours")
@@ -329,7 +329,9 @@ struct RemoteJobBoardTests {
         let supabase = try #require(try await earlier.watcher.sources().first { $0.source.name == "Supabase" })
         try await earlier.watcher.removeSource(supabase.id)
         var old = try await earlier.store.load()
-        let remoteJobBoards: Set<String> = ["We Work Remotely", "Remote OK", "Remotive", "Himalayas", "Jobicy"]
+        let remoteJobBoards: Set<String> = [
+            "We Work Remotely", "Remote OK", "Remotive", "Himalayas", "Jobicy", "Hacker News “Who is hiring”",
+        ]
         old.sources.removeAll { remoteJobBoards.contains($0.source.name) }
         old.seededSources = []
         let store = FakeStore()
@@ -340,7 +342,7 @@ struct RemoteJobBoardTests {
 
         #expect(names == [
             "Canonical", "Zapier", "Oyster", "PostHog", "Automattic", "Wikimedia", "Sourcegraph",
-            "We Work Remotely", "Remote OK", "Remotive", "Himalayas", "Jobicy",
+            "We Work Remotely", "Remote OK", "Remotive", "Himalayas", "Jobicy", "Hacker News “Who is hiring”",
         ])
     }
 

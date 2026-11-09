@@ -1,6 +1,6 @@
 # Recorded Source responses
 
-Real responses saved by `scripts/capture-fixtures.sh`, which the owner runs on the Mac (the coding agent's network can't reach the job boards). Tests read them by path through the fake transport. Re-run the script to refresh them, then update the expected values pinned in `RecordedFixtureTests`, `CompanyBoardFixtureTests` and `RemoteJobBoardTests` (company boards captured 2026-11-08; remote-jobs boards captured 2026-11-08 at 23:10 UTC). Remotive allows only about 4 reads a day, so run the script at most twice a day.
+Real responses saved by `scripts/capture-fixtures.sh`, which the owner runs on the Mac (the coding agent's network can't reach the job boards). Tests read them by path through the fake transport. Re-run the script to refresh them, then update the expected values pinned in `RecordedFixtureTests`, `CompanyBoardFixtureTests`, `RemoteJobBoardTests` and `HackerNewsTests` (company boards captured 2026-11-08; remote-jobs boards captured 2026-11-08 at 23:10 UTC). Remotive allows only about 4 reads a day, so run the whole script at most twice a day; `scripts/capture-fixtures.sh hn` captures only Hacker News.
 
 | File | Source |
 |---|---|
@@ -15,3 +15,4 @@ Real responses saved by `scripts/capture-fixtures.sh`, which the owner runs on t
 | `remotive-software-development.json` | `https://remotive.com/api/remote-jobs?category=software-development` (only 13 jobs, from mixed categories) |
 | `himalayas-ghana-engineer-1.json` | `https://himalayas.app/jobs/api/search?q=engineer&country=Ghana&sort=recent&page=1` (pages 2–5 are answered empty in tests) |
 | `jobicy-engineering.json` | `https://jobicy.com/api/jobs?industry=engineering&count=100` |
+| `hn-whoishiring.json` | Hacker News: `{"user": <user/whoishiring.json>, "items": {"<id>": <item/<id>.json>}}` with the "Ask HN: Who is hiring? (November 2026)" story (50338728) and its 253 top-level comments, saved by `scripts/capture-hn.py` on 2026-11-09 |

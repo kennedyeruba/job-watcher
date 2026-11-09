@@ -92,6 +92,8 @@ final class StoredPosting {
     var locations: [String]? = nil
     /// Added in ticket 05; the Source's remote flag, nil when it has none.
     var isRemote: Bool? = nil
+    /// Added in ticket 07; a Hacker News comment's whole text, nil for other Sources.
+    var fullText: String? = nil
     var url: URL
     var firstSeen: Date
     var closedAt: Date?
@@ -109,6 +111,7 @@ final class StoredPosting {
         locations = record.posting.locations
         isRemote = record.posting.isRemote
         url = record.posting.url
+        fullText = record.posting.fullText
         firstSeen = record.firstSeen
         closedAt = record.closedAt
         isRead = record.isRead
@@ -126,6 +129,7 @@ final class StoredPosting {
         locations = record.posting.locations
         isRemote = record.posting.isRemote
         url = record.posting.url
+        fullText = record.posting.fullText
         firstSeen = record.firstSeen
         closedAt = record.closedAt
         isRead = record.isRead
@@ -142,7 +146,8 @@ final class StoredPosting {
                 location: location,
                 locations: locations ?? [],
                 isRemote: isRemote,
-                url: url
+                url: url,
+                fullText: fullText
             ),
             firstSeen: firstSeen,
             closedAt: closedAt,

@@ -20,13 +20,13 @@ struct SourcesTests {
 
         #expect(sources.map(\.source.name) == [
             "Canonical", "Supabase", "Zapier", "Oyster", "PostHog", "Automattic", "Wikimedia", "Sourcegraph",
-            "We Work Remotely", "Remote OK", "Remotive", "Himalayas", "Jobicy",
+            "We Work Remotely", "Remote OK", "Remotive", "Himalayas", "Jobicy", "Hacker News “Who is hiring”",
         ])
         #expect(sources.map(\.source.kind) == [
             .greenhouse(boardToken: "canonical"), .ashby(boardName: "supabase"), .ashby(boardName: "zapier"),
             .ashby(boardName: "oyster"), .ashby(boardName: "posthog"), .greenhouse(boardToken: "automatticcareers"),
             .greenhouse(boardToken: "wikimedia"), .greenhouse(boardToken: "sourcegraph91"),
-            .weWorkRemotely, .remoteOK, .remotive, .himalayas, .jobicy,
+            .weWorkRemotely, .remoteOK, .remotive, .himalayas, .jobicy, .hackerNews,
         ])
         #expect(sources.allSatisfy { $0.isOn && $0.lastSuccessfulRead == nil })
     }
@@ -44,7 +44,8 @@ struct SourcesTests {
             "https://job-boards.greenhouse.io/sourcegraph91",
             "https://weworkremotely.com/categories/remote-full-stack-programming-jobs",
             "https://remoteok.com/remote-dev-jobs", "https://remotive.com/remote-jobs/software-development",
-            "https://himalayas.app/jobs", "https://jobicy.com/jobs", "https://jobs.lever.co/acme",
+            "https://himalayas.app/jobs", "https://jobicy.com/jobs",
+            "https://news.ycombinator.com/submitted?id=whoishiring", "https://jobs.lever.co/acme",
         ])
     }
 

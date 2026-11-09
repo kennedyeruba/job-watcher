@@ -21,10 +21,13 @@ public struct Posting: Hashable, Sendable, Codable, Identifiable {
     /// `isRemote`); nil when the Source doesn't say.
     public let isRemote: Bool?
     public let url: URL
+    /// The Posting's whole text, for Sources whose Postings are free text (a Hacker News
+    /// comment); nil for the others, whose text stays on the Source.
+    public let fullText: String?
 
     public init(
         sourceID: SourceID, postingID: String, title: String, company: String,
-        location: String, locations: [String], isRemote: Bool? = nil, url: URL
+        location: String, locations: [String], isRemote: Bool? = nil, url: URL, fullText: String? = nil
     ) {
         self.sourceID = sourceID
         self.postingID = postingID
@@ -34,6 +37,7 @@ public struct Posting: Hashable, Sendable, Codable, Identifiable {
         self.locations = locations
         self.isRemote = isRemote
         self.url = url
+        self.fullText = fullText
     }
 
     public var id: PostingIdentity { PostingIdentity(sourceID: sourceID, postingID: postingID) }

@@ -180,6 +180,10 @@ final class AppModel {
         }
     }
 
+    func showedText(of match: Match) {
+        AppLog.info("Showing the text of \(match.posting.url.absoluteString)")
+    }
+
     func open(_ match: Match) {
         AppLog.info("Opening \(match.posting.url.absoluteString)")
         _ = NSWorkspace.shared.open(match.posting.url)

@@ -15,6 +15,7 @@ public enum SourceKind: Hashable, Sendable, Codable {
     case remotive
     case himalayas
     case jobicy
+    case hackerNews
 
     /// The Source kind's name as the owner knows it.
     public var name: String {
@@ -27,6 +28,7 @@ public enum SourceKind: Hashable, Sendable, Codable {
         case .remotive: "Remotive"
         case .himalayas: "Himalayas"
         case .jobicy: "Jobicy"
+        case .hackerNews: "Hacker News “Who is hiring”"
         }
     }
 
@@ -60,6 +62,10 @@ public enum SourceKind: Hashable, Sendable, Codable {
         case .jobicy:
             components.host = "jobicy.com"
             components.path = "/jobs"
+        case .hackerNews:
+            components.host = "news.ycombinator.com"
+            components.path = "/submitted"
+            components.queryItems = [URLQueryItem(name: "id", value: "whoishiring")]
         }
         return components.url!
     }
@@ -70,7 +76,7 @@ public enum SourceKind: Hashable, Sendable, Codable {
         switch self {
         case .remotive: .oncePer(hours: 6)
         case .jobicy: .oncePer(hours: 1)
-        case .greenhouse, .lever, .ashby, .weWorkRemotely, .remoteOK, .himalayas: nil
+        case .greenhouse, .lever, .ashby, .weWorkRemotely, .remoteOK, .himalayas, .hackerNews: nil
         }
     }
 
@@ -81,19 +87,37 @@ public enum SourceKind: Hashable, Sendable, Codable {
         case .greenhouse(let boardToken): boardToken
         case .lever(let site): site
         case .ashby(let boardName): boardName
-        case .weWorkRemotely, .remoteOK, .remotive, .himalayas, .jobicy: nil
+        case .weWorkRemotely, .remoteOK, .remotive, .himalayas, .jobicy, .hackerNews: nil
         }
     }
 
     /// What makes a Source of this kind unique, ignoring case.
     var identity: String {
         if let boardToken { return "\(name.lowercased()):\(boardToken.lowercased())" }
+        if self == .hackerNews { return "hackernews" }
         return name.lowercased().filter { !$0.isWhitespace }
     }
 
-    /// The requests one read of a Source of this kind sends. The read succeeds only if every
-    /// one of them does, because a partial read would make the missing Postings look closed.
-    func requests(homeRegion: HomeRegion) -> [HTTPRequest] {
+    /// Reads a Source of this kind through `fetch`, which gives a successful response's body
+    /// and throws when a request fails. A read fails if any request does, because a partial
+    /// read would make the missing Postings look closed. `known` holds the Postings already
+    /// remembered for the Source by their IDs, so a kind that reads one request per Posting
+    /// (Hacker News) can skip the ones it already has.
+    func read(
+        for source: Source, homeRegion: HomeRegion, known: [String: Posting], using fetch: SourceFetch
+    ) async throws -> [Posting] {
+        if self == .hackerNews {
+            return try await HackerNews.read(for: source, known: known, using: fetch)
+        }
+        var bodies: [Data] = []
+        for request in requests(homeRegion: homeRegion) {
+            bodies.append(try await fetch(request))
+        }
+        return try postings(from: bodies, of: source)
+    }
+
+    /// The requests one read of a Source of this kind sends, for the kinds that send a fixed set.
+    private func requests(homeRegion: HomeRegion) -> [HTTPRequest] {
         switch self {
         case .greenhouse(let boardToken): [GreenhouseBoard.request(boardToken: boardToken)]
         case .lever(let site): [LeverSite.request(site: site)]
@@ -103,11 +127,12 @@ public enum SourceKind: Hashable, Sendable, Codable {
         case .remotive: [Remotive.request()]
         case .himalayas: Himalayas.requests(homeRegion: homeRegion)
         case .jobicy: [Jobicy.request()]
+        case .hackerNews: []
         }
     }
 
     /// The Postings in the responses to `requests(homeRegion:)`, in the same order.
-    func postings(from bodies: [Data], of source: Source) throws -> [Posting] {
+    private func postings(from bodies: [Data], of source: Source) throws -> [Posting] {
         let parse: (Data, Source) throws -> [Posting] = switch self {
         case .greenhouse: GreenhouseBoard.postings(from:of:)
         case .lever: LeverSite.postings(from:of:)
@@ -117,10 +142,15 @@ public enum SourceKind: Hashable, Sendable, Codable {
         case .remotive: Remotive.postings(from:of:)
         case .himalayas: Himalayas.postings(from:of:)
         case .jobicy: Jobicy.postings(from:of:)
+        case .hackerNews: { _, _ in [] }
         }
         return try bodies.flatMap { try parse($0, source) }
     }
 }
+
+/// Sends one request of a Source read and gives the body of a successful response; throws when
+/// the request fails, which fails the read.
+typealias SourceFetch = @Sendable (HTTPRequest) async throws -> Data
 
 /// One place being watched.
 public struct Source: Hashable, Sendable, Codable, Identifiable {
@@ -152,9 +182,9 @@ public struct Source: Hashable, Sendable, Codable, Identifiable {
         Source(name: "Sourcegraph", kind: .greenhouse(boardToken: "sourcegraph91")),
     ]
 
-    /// Spec story 1's remote-jobs boards (ticket 06).
+    /// Spec story 1's remote-jobs boards (ticket 06) and Hacker News "Who is hiring" (ticket 07).
     static let remoteJobBoards: [Source] = [
-        SourceKind.weWorkRemotely, .remoteOK, .remotive, .himalayas, .jobicy,
+        SourceKind.weWorkRemotely, .remoteOK, .remotive, .himalayas, .jobicy, .hackerNews,
     ].map { Source(name: $0.name, kind: $0) }
 }
 

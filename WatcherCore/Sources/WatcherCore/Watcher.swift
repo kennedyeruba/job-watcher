@@ -28,7 +28,7 @@ public actor Watcher {
             var reads: [(source: Source, postings: [Posting])] = []
             var failures: [SourceReadFailure] = []
             for record in state.sources where record.isOn {
-                switch await read(record.source, homeRegion: state.locationFilter.homeRegion) {
+                switch await read(record.source, in: state) {
                 case .success(let postings):
                     reads.append((record.source, postings))
                 case .failure(let failure):
@@ -91,7 +91,7 @@ public actor Watcher {
             var state = try await loadState()
             let source = try state.addSource(fromLink: link)
             var readFailure: SourceReadFailure?
-            switch await read(source, homeRegion: state.locationFilter.homeRegion) {
+            switch await read(source, in: state) {
             case .success(let postings):
                 let now = clock.now()
                 state.noteSuccessfulRead(of: source.id, at: now)
@@ -177,24 +177,31 @@ public actor Watcher {
         }
     }
 
-    private func read(_ source: Source, homeRegion: HomeRegion) async -> Swift.Result<[Posting], SourceReadFailure> {
-        var bodies: [Data] = []
-        for request in source.kind.requests(homeRegion: homeRegion) {
+    private func read(_ source: Source, in state: WatcherState) async -> Swift.Result<[Posting], SourceReadFailure> {
+        let transport = self.transport
+        let fetch: SourceFetch = { request in
             let response: HTTPResponse
             do {
                 response = try await transport.send(request)
             } catch {
-                return .failure(SourceReadFailure(source: source, reason: .transport(error.localizedDescription)))
+                throw ReadStopped(reason: .transport(error.localizedDescription))
             }
-            guard response.isSuccess else {
-                return .failure(SourceReadFailure(source: source, reason: .status(response.status)))
-            }
-            bodies.append(response.body)
+            guard response.isSuccess else { throw ReadStopped(reason: .status(response.status)) }
+            return response.body
         }
         do {
-            return .success(try source.kind.postings(from: bodies, of: source))
+            return .success(try await source.kind.read(
+                for: source, homeRegion: state.locationFilter.homeRegion,
+                known: state.knownPostings(of: source.id), using: fetch))
+        } catch let stopped as ReadStopped {
+            return .failure(SourceReadFailure(source: source, reason: stopped.reason))
         } catch {
             return .failure(SourceReadFailure(source: source, reason: .unreadable))
         }
     }
+}
+
+/// A request of a Source read that got no successful response.
+private struct ReadStopped: Error {
+    let reason: SourceReadFailure.Reason
 }

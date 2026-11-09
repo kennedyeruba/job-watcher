@@ -8,6 +8,8 @@ struct MenuContent: View {
 
     private enum Screen {
         case list, sources, settings
+        /// A Match whose full text is shown in the app (a Hacker News comment).
+        case posting(Match)
     }
 
     var body: some View {
@@ -15,6 +17,7 @@ struct MenuContent: View {
         case .list: list
         case .sources: SourcesView(model: model) { screen = .list }
         case .settings: SettingsView(model: model) { screen = .list }
+        case .posting(let match): PostingTextView(model: model, match: match) { screen = .list }
         }
     }
 
@@ -70,7 +73,13 @@ struct MenuContent: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(model.matches) { match in
-                            MatchRow(match: match) { model.open(match) }
+                            MatchRow(match: match) {
+                                if match.posting.fullText != nil {
+                                    screen = .posting(match)
+                                } else {
+                                    model.open(match)
+                                }
+                            }
                         }
                     }
                 }
@@ -119,5 +128,40 @@ private struct MatchRow: View {
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .help(match.posting.url.absoluteString)
+    }
+}
+
+/// A Posting's full text, for Sources whose Postings are free text, with a link to its Source.
+private struct PostingTextView: View {
+    let model: AppModel
+    let match: Match
+    let done: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Button("Back", action: done)
+                Spacer()
+                Button("Open on Hacker News") { model.open(match) }
+            }
+            Text(match.posting.title)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+            if !match.posting.companyAndLocation.isEmpty {
+                Text(match.posting.companyAndLocation)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Divider()
+            ScrollView {
+                Text(match.posting.fullText ?? "")
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: 380)
+        }
+        .padding(12)
+        .frame(width: 380)
+        .onAppear { model.showedText(of: match) }
     }
 }
