@@ -243,6 +243,7 @@ struct SourcesTests {
         var old = try await earlier.store.load()
         old.sources = []
         old.hasSeededSources = false
+        old.seededSources = []
         let store = FakeStore()
         try await store.save(old)
         let harness = Harness(canonical: .ok(GreenhouseResponse.body([backend])), store: store)
