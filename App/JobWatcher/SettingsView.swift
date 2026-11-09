@@ -40,7 +40,7 @@ struct SettingsView: View {
             Text("Launch at Login").font(.subheadline.weight(.semibold))
             Toggle(isOn: Binding(get: { model.launchAtLogin != .off }, set: { model.setLaunchAtLogin($0) })) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Open job-watcher when you log in")
+                    Text("Open Job Watcher when you log in")
                     Text(model.launchAtLogin == .awaitingApproval
                          ? "Waiting for your approval in System Settings › Login Items."
                          : "So Daily Checks keep running after a restart.")

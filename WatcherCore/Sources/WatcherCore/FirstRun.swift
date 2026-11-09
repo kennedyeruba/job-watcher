@@ -17,7 +17,7 @@ public struct NotificationNote: Sendable, Equatable {
     public static func forPermission(_ permission: NotificationPermission) -> NotificationNote? {
         guard permission == .denied else { return nil }
         return NotificationNote(
-            text: "Notifications are off, so job-watcher can't tell you about new roles. "
-                + "Turn them on in System Settings › Notifications › JobWatcher.")
+            text: "Notifications are off, so Job Watcher can't tell you about new roles. "
+                + "Turn them on in System Settings › Notifications › Job Watcher.")
     }
 }

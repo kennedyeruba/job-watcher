@@ -22,7 +22,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.delegate = self
 
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "briefcase", accessibilityDescription: "job-watcher")
+            button.image = NSImage(systemSymbolName: "briefcase", accessibilityDescription: "Job Watcher")
             button.target = self
             button.action = #selector(togglePopover(_:))
             button.imagePosition = .imageLeading
@@ -38,7 +38,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             Task { @MainActor [weak self] in self?.showUnreadCount() }
         }
         statusItem.button?.title = count > 0 ? " \(count)" : ""
-        statusItem.button?.setAccessibilityLabel(count > 0 ? "job-watcher, \(count) Unread" : "job-watcher")
+        statusItem.button?.setAccessibilityLabel(count > 0 ? "Job Watcher, \(count) Unread" : "Job Watcher")
     }
 
     /// Opens the list under the menu-bar icon.

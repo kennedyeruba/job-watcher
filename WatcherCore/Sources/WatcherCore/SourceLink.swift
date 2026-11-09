@@ -13,10 +13,10 @@ public enum AddSourceError: Error, Sendable, Equatable {
     public var message: String {
         switch self {
         case .unsupportedLink:
-            "job-watcher can only add Greenhouse, Lever and Ashby company boards. Paste a link to "
+            "Job Watcher can only add Greenhouse, Lever and Ashby company boards. Paste a link to "
                 + "one, such as boards.greenhouse.io/company, jobs.lever.co/company or jobs.ashbyhq.com/company."
         case .euHosted:
-            "This is an EU-hosted Lever or Greenhouse board, which job-watcher can't read yet."
+            "This is an EU-hosted Lever or Greenhouse board, which Job Watcher can't read yet."
         case .alreadyAdded(let source):
             "\(source.name) (\(source.kind.name)) is already a Source."
         }

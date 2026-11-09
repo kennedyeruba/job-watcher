@@ -142,7 +142,7 @@ struct MenuContent: View {
 
             Divider()
 
-            Button("Quit job-watcher") { NSApplication.shared.terminate(nil) }
+            Button("Quit Job Watcher") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
         }
         .padding(12)

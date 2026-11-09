@@ -17,7 +17,7 @@
                   <BuildableReference
                      BuildableIdentifier = "primary"
                      BlueprintIdentifier = "4A5700000000000000000701"
-                     BuildableName = "JobWatcher.app"
+                     BuildableName = "Job Watcher.app"
                      BlueprintName = "JobWatcher"
                      ReferencedContainer = "container:JobWatcher.xcodeproj">
                   </BuildableReference>
@@ -36,7 +36,7 @@
                   <BuildableReference
                      BuildableIdentifier = "primary"
                      BlueprintIdentifier = "4A5700000000000000000701"
-                     BuildableName = "JobWatcher.app"
+                     BuildableName = "Job Watcher.app"
                      BlueprintName = "JobWatcher"
                      ReferencedContainer = "container:JobWatcher.xcodeproj">
                   </BuildableReference>
@@ -54,7 +54,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "4A5700000000000000000701"
-               BuildableName = "JobWatcher.app"
+               BuildableName = "Job Watcher.app"
                BlueprintName = "JobWatcher"
                ReferencedContainer = "container:JobWatcher.xcodeproj">
             </BuildableReference>
@@ -77,7 +77,7 @@
                   <BuildableReference
                      BuildableIdentifier = "primary"
                      BlueprintIdentifier = "4A5700000000000000000701"
-                     BuildableName = "JobWatcher.app"
+                     BuildableName = "Job Watcher.app"
                      BlueprintName = "JobWatcher"
                      ReferencedContainer = "container:JobWatcher.xcodeproj">
                   </BuildableReference>
@@ -96,7 +96,7 @@
                   <BuildableReference
                      BuildableIdentifier = "primary"
                      BlueprintIdentifier = "4A5700000000000000000701"
-                     BuildableName = "JobWatcher.app"
+                     BuildableName = "Job Watcher.app"
                      BlueprintName = "JobWatcher"
                      ReferencedContainer = "container:JobWatcher.xcodeproj">
                   </BuildableReference>
@@ -131,7 +131,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "4A5700000000000000000701"
-            BuildableName = "JobWatcher.app"
+            BuildableName = "Job Watcher.app"
             BlueprintName = "JobWatcher"
             ReferencedContainer = "container:JobWatcher.xcodeproj">
          </BuildableReference>
@@ -148,7 +148,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "4A5700000000000000000701"
-            BuildableName = "JobWatcher.app"
+            BuildableName = "Job Watcher.app"
             BlueprintName = "JobWatcher"
             ReferencedContainer = "container:JobWatcher.xcodeproj">
          </BuildableReference>

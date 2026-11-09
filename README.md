@@ -1,4 +1,4 @@
-# job-watcher
+# Job Watcher
 
 A small macOS menu-bar app that watches a set of job boards and tells you when a new software engineering or developer role appears that you can actually take. It runs entirely on your Mac: no server, no account.
 
@@ -31,7 +31,7 @@ The app is built and run locally with Xcode's automatic ad-hoc signature; it isn
 ## Build and run
 
 1. Open **`JobWatcher.xcworkspace`** at the repo root. Don't open the project inside `App/`: the workspace also holds the WatcherCore package, so Xcode can run its tests.
-2. Choose the **JobWatcher** scheme and press Run. The app appears in the menu bar as a briefcase, with no Dock icon.
+2. Choose the **JobWatcher** scheme and press Run. Xcode builds **Job Watcher.app**, which appears in the menu bar as a briefcase, with no Dock icon.
 3. On first launch, allow notifications and approve the login item if macOS asks.
 
 Launch at login opens the app from where Xcode built it, so keep that build in place.

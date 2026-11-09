@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        AppLog.info("job-watcher launched")
+        AppLog.info("Job Watcher launched")
         guard let notifications else { return }
 
         var storeProblem: String?
