@@ -127,7 +127,6 @@ final class AppModel {
                 nextDailyCheck = try await watcher.nextDailyCheck()
                 return
             }
-            AppLog.info("\(name) started")
             // Deliver first: the Check is already saved, so its New Postings won't be new again.
             for notification in result.notifications {
                 await notifications.deliver(notification)
@@ -141,7 +140,7 @@ final class AppModel {
             lastCheckFinished = result.finishedAt
             nextDailyCheck = try await watcher.nextDailyCheck()
             errorMessage = nil
-            AppLog.info("\(name) finished: \(result.newMatches.count) new Matches, \(matches.count) remembered, \(result.sourcesNotRead.count) Sources not read, skipped \(result.sourcesSkipped.map(\.source.name))")
+            AppLog.info("\(name) ran: \(result.newMatches.count) new Matches, \(matches.count) remembered, \(result.sourcesNotRead.count) Sources not read, skipped \(result.sourcesSkipped.map(\.source.name))")
             for failure in result.sourcesNotRead {
                 AppLog.error(failure.message)
             }

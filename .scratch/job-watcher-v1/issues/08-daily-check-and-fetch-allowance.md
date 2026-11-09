@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] Tests (fake clock): Daily Check is due at the chosen time, catches up after a missed time, and is not due twice in one day
-- [ ] Tests: Check Now preview lists Remotive within 6 hours and Jobicy within 1 hour of their last reads, and nothing otherwise
-- [ ] Tests: Skip them leaves those Sources unread; Check anyway reads them
+- [x] Tests (fake clock): Daily Check is due at the chosen time, catches up after a missed time, and is not due twice in one day
+- [x] Tests: Check Now preview lists Remotive within 6 hours and Jobicy within 1 hour of their last reads, and nothing otherwise
+- [x] Tests: Skip them leaves those Sources unread; Check anyway reads them
 - [ ] Owner checklist: set the time a few minutes ahead and see the Daily Check run; sleep through it and see it run on wake; trigger the Check Now warning
 
 Spec: `.scratch/job-watcher-v1/spec.md`
@@ -24,3 +24,9 @@ Spec: `.scratch/job-watcher-v1/spec.md`
 - **Fetch Allowance** counts from a Source's last read attempt, successful or not, including the read when a Source is added. Each Source now remembers it (`lastRead`); records from before this ticket have none, so nothing is withheld until their next read. A Daily Check always skips Sources read too recently, and reports them in the result as `sourcesSkipped`.
 - **Check Now** asks `checkNowPreview()` first. If nothing was read too recently it runs straight away; otherwise the popover shows each such Source and when it can be read again, with **Check anyway** and **Skip them** (the default button).
 - **App shell:** a `DailyCheckScheduler` asks Watcher core at launch, 30 seconds after the Mac wakes, at the next due time (a timer with 30 seconds' tolerance), and every 15 minutes as an energy-aware fallback (`NSBackgroundActivityScheduler`). The popover shows "Checking…", the last Check and the next Daily Check. Settings has the Daily Check time.
+
+**2026-11-09, agent:** `swift test` passes 120/120 and Xcode Product > Test passes (17:19). The owner's run so far (`.logs/app.log`, 16:45–17:21):
+- The first Daily Check ran at launch (16:45) and set the next one for 2026-11-10 08:00. Each change of the time moved the next Daily Check to that time tomorrow, because today's had run.
+- A second Check Now at 17:19 warned about Remotive and Jobicy. Skip them left both unread, read the rest, found 1 new Hacker News Match, and delivered its notification; clicking it opened the comment.
+- Still to verify: the timer running the Daily Check at the chosen time, and a Daily Check running on wake after sleeping through it. Both need a day without a Daily Check yet, so tomorrow.
+- Fixed: the log said "started" when a Check had already finished; it now logs one "ran" line at the end.
