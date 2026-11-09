@@ -22,6 +22,10 @@ final class AppModel {
     private(set) var sources: [SourceRecord] = []
     /// Each Source's open Postings and Matches, by Source.
     private(set) var sourceCounts: [SourceID: SourceCount] = [:]
+    /// Unread Matches, for the menu-bar icon.
+    private(set) var unreadCount = 0
+    /// The Source the list shows Matches from; nil for all of them.
+    private(set) var sourceFilter: SourceID?
     private(set) var isAddingSource = false
     private(set) var addSourceMessage: String?
     private(set) var roleFilter: RoleFilter = .default
@@ -44,7 +48,7 @@ final class AppModel {
     func load() async {
         let version = listVersion
         do {
-            let remembered = try await watcher.matches()
+            let remembered = try await watcher.matches(of: sourceFilter)
             let finished = try await watcher.lastCheckFinished()
             let watched = try await watcher.sources()
             let roles = try await watcher.roleFilter()
@@ -132,7 +136,7 @@ final class AppModel {
                 await notifications.deliver(notification)
             }
             listVersion += 1
-            matches = try await watcher.matches()
+            matches = try await watcher.matches(of: sourceFilter)
             await refreshCounts()
             sources = try await watcher.sources()
             sourcesNotRead = result.sourcesNotRead
@@ -164,7 +168,7 @@ final class AppModel {
             let added = try await watcher.addSource(fromLink: link)
             listVersion += 1
             sources = try await watcher.sources()
-            matches = try await watcher.matches()
+            matches = try await watcher.matches(of: sourceFilter)
             await refreshCounts()
             if let failure = added.readFailure {
                 addSourceMessage = "Added \(added.source.name), but \(failure.message.prefix(1).lowercased() + failure.message.dropFirst()). It will be read again on the next Check."
@@ -187,11 +191,12 @@ final class AppModel {
 
     func removeSource(_ id: SourceID) {
         listVersion += 1
+        if sourceFilter == id { sourceFilter = nil }
         Task {
             do {
                 try await watcher.removeSource(id)
                 sources = try await watcher.sources()
-                matches = try await watcher.matches()
+                matches = try await watcher.matches(of: sourceFilter)
                 await refreshCounts()
                 AppLog.info("Removed Source \(id.rawValue)")
             } catch {
@@ -226,7 +231,7 @@ final class AppModel {
         do {
             try await watcher.setRoleFilter(filter)
             roleFilter = try await watcher.roleFilter()
-            matches = try await watcher.matches()
+            matches = try await watcher.matches(of: sourceFilter)
             await refreshCounts()
             AppLog.info("Role Filter set to include \(roleFilter.include), exclude \(roleFilter.exclude): \(matches.count) Matches")
         } catch {
@@ -249,7 +254,7 @@ final class AppModel {
     private func save(_ filter: LocationFilter) async {
         do {
             try await watcher.setLocationFilter(filter)
-            matches = try await watcher.matches()
+            matches = try await watcher.matches(of: sourceFilter)
             await refreshCounts()
             AppLog.info("Location Filter set to \(filter.option.rawValue), Home Region \(filter.homeRegion), no stated location \(filter.countsNoStatedLocation): \(matches.count) Matches")
         } catch {
@@ -267,17 +272,68 @@ final class AppModel {
     private func refreshCounts() async {
         do {
             sourceCounts = Dictionary(uniqueKeysWithValues: try await watcher.sourceCounts().map { ($0.sourceID, $0) })
+            unreadCount = try await watcher.unreadCount()
         } catch {
             AppLog.error("Counting Postings threw: \(error)")
         }
     }
 
+    /// Opening a Match's full text in the app marks it Read, as opening its link does.
     func showedText(of match: Match) {
         AppLog.info("Showing the text of \(match.posting.url.absoluteString)")
+        changeMatches("Marked Read") { try await $0.markRead([match.id]) }
     }
 
     func open(_ match: Match) {
         AppLog.info("Opening \(match.posting.url.absoluteString)")
         _ = NSWorkspace.shared.open(match.posting.url)
+        changeMatches("Marked Read") { try await $0.markRead([match.id]) }
+    }
+
+    func setRead(_ match: Match, isRead: Bool) {
+        changeMatches(isRead ? "Marked Read" : "Marked Unread") { watcher in
+            if isRead {
+                try await watcher.markRead([match.id])
+            } else {
+                try await watcher.markUnread([match.id])
+            }
+        }
+    }
+
+    func markAllRead() {
+        let filter = sourceFilter
+        changeMatches("Marked all Read") { try await $0.markAllRead(of: filter) }
+    }
+
+    func hide(_ match: Match) {
+        AppLog.info("Hiding \(match.posting.url.absoluteString)")
+        changeMatches("Hid a Match") { try await $0.hide(match.id) }
+    }
+
+    func filter(by sourceID: SourceID?) {
+        guard sourceID != sourceFilter else { return }
+        sourceFilter = sourceID
+        changeMatches("Filtered by \(sourceID?.rawValue ?? "all Sources")") { _ in }
+    }
+
+    /// The name of the Source a Match came from.
+    func sourceName(of match: Match) -> String {
+        sources.first { $0.id == match.posting.sourceID }?.source.name ?? ""
+    }
+
+    /// Makes a change to the Matches in Watcher core, then shows the list and counts it gives.
+    private func changeMatches(_ what: String, _ change: @escaping (Watcher) async throws -> Void) {
+        listVersion += 1
+        Task {
+            do {
+                try await change(watcher)
+                matches = try await watcher.matches(of: sourceFilter)
+                await refreshCounts()
+                AppLog.info("\(what): \(matches.count) Matches shown, \(unreadCount) Unread")
+            } catch {
+                errorMessage = "Couldn't update the list: \(error.localizedDescription)"
+                AppLog.error("\(what) threw: \(error)")
+            }
+        }
     }
 }

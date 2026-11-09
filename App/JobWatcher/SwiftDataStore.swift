@@ -104,6 +104,8 @@ final class StoredPosting {
     var isRemote: Bool? = nil
     /// Added in ticket 07; a Hacker News comment's whole text, nil for other Sources.
     var fullText: String? = nil
+    /// Added in ticket 10; nil means not hidden.
+    var isHidden: Bool? = nil
     var url: URL
     var firstSeen: Date
     var closedAt: Date?
@@ -125,6 +127,7 @@ final class StoredPosting {
         firstSeen = record.firstSeen
         closedAt = record.closedAt
         isRead = record.isRead
+        isHidden = record.isHidden
         self.order = order
     }
 
@@ -143,6 +146,7 @@ final class StoredPosting {
         firstSeen = record.firstSeen
         closedAt = record.closedAt
         isRead = record.isRead
+        isHidden = record.isHidden
         self.order = order
     }
 
@@ -161,7 +165,8 @@ final class StoredPosting {
             ),
             firstSeen: firstSeen,
             closedAt: closedAt,
-            isRead: isRead
+            isRead: isRead,
+            isHidden: isHidden ?? false
         )
     }
 }

@@ -69,11 +69,12 @@ extension WatcherState {
         roleFilter.accepts(title: posting.title) && locationFilter.accepts(posting)
     }
 
-    /// Every remembered Match, newest first. Postings first seen together keep the order their
-    /// Source listed them in.
-    func matches() -> [Match] {
+    /// Every remembered Match that isn't hidden, newest first, from one Source or all of them.
+    /// Postings first seen together keep the order their Source listed them in.
+    func matches(of sourceID: SourceID? = nil) -> [Match] {
         postings.enumerated()
-            .filter { isMatch($0.element.posting) }
+            .filter { !$0.element.isHidden && isMatch($0.element.posting) }
+            .filter { sourceID == nil || $0.element.posting.sourceID == sourceID }
             .sorted { lhs, rhs in
                 lhs.element.firstSeen != rhs.element.firstSeen
                     ? lhs.element.firstSeen > rhs.element.firstSeen
@@ -88,7 +89,7 @@ extension WatcherState {
         for record in postings {
             let id = record.posting.sourceID
             if record.closedAt == nil { open[id, default: 0] += 1 }
-            if isMatch(record.posting) { matched[id, default: 0] += 1 }
+            if !record.isHidden && isMatch(record.posting) { matched[id, default: 0] += 1 }
         }
         return sources.map { SourceCount(sourceID: $0.id, openPostings: open[$0.id] ?? 0, matches: matched[$0.id] ?? 0) }
     }
@@ -99,6 +100,33 @@ public struct SourceCount: Sendable, Equatable {
     public let sourceID: SourceID
     /// Postings the Source listed when last read; Closed Postings aren't counted.
     public let openPostings: Int
-    /// Matches from the Source in the list, open or closed, as `matches()` gives them.
+    /// Matches from the Source in the list, open or closed, as `matches(of:)` gives them;
+    /// Hidden Matches aren't counted.
     public let matches: Int
+}
+
+/// Read, Unread and Hidden (spec stories 53–58).
+extension WatcherState {
+    /// Unread Matches in the list; Hidden Matches don't count.
+    var unreadCount: Int {
+        postings.count { !$0.isRead && !$0.isHidden && isMatch($0.posting) }
+    }
+
+    mutating func setRead(_ ids: Set<PostingIdentity>, isRead: Bool) {
+        for index in postings.indices where ids.contains(postings[index].posting.id) {
+            postings[index].isRead = isRead
+        }
+    }
+
+    /// Marks every Match in the list Read, from one Source or all of them.
+    mutating func markAllRead(of sourceID: SourceID?) {
+        setRead(Set(matches(of: sourceID).map(\.id)), isRead: true)
+    }
+
+    /// Hides a Match; it leaves the list and the Unread count for good.
+    mutating func hide(_ id: PostingIdentity) {
+        for index in postings.indices where postings[index].posting.id == id {
+            postings[index].isHidden = true
+        }
+    }
 }

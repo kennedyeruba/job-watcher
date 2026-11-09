@@ -88,6 +88,21 @@ struct MenuContent: View {
 
             Divider()
 
+            HStack {
+                Picker("Source", selection: Binding(get: { model.sourceFilter }, set: { model.filter(by: $0) })) {
+                    Text("All Sources").tag(SourceID?.none)
+                    Divider()
+                    ForEach(model.sources) { record in
+                        Text(record.source.name).tag(SourceID?.some(record.id))
+                    }
+                }
+                .labelsHidden()
+                .fixedSize()
+                Spacer()
+                Button("Mark all Read", action: model.markAllRead)
+                    .disabled(!model.matches.contains { !$0.isRead })
+            }
+
             if model.matches.isEmpty {
                 Text(model.lastCheckFinished == nil ? "Press Check Now to look for Matches." : "No Matches.")
                     .foregroundStyle(.secondary)
@@ -95,7 +110,7 @@ struct MenuContent: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(model.matches) { match in
-                            MatchRow(match: match) {
+                            MatchRow(match: match, sourceName: model.sourceName(of: match), model: model) {
                                 if match.posting.fullText != nil {
                                     screen = .posting(match)
                                 } else {
@@ -104,8 +119,10 @@ struct MenuContent: View {
                             }
                         }
                     }
+                    // Room for the overlay scroll bar, so it doesn't cover the hide buttons.
+                    .padding(.trailing, 14)
                 }
-                .frame(height: min(CGFloat(model.matches.count) * 46, 420))
+                .frame(height: min(CGFloat(model.matches.count) * 62, 420))
             }
 
             Divider()
@@ -118,8 +135,12 @@ struct MenuContent: View {
     }
 }
 
+/// One Match: title, company and location, Source and when first seen. Clicking opens it and
+/// marks it Read; the dot toggles Read, and hovering shows a button to hide it.
 private struct MatchRow: View {
     let match: Match
+    let sourceName: String
+    let model: AppModel
     let open: () -> Void
     @State private var isHovered = false
 
@@ -131,12 +152,29 @@ private struct MatchRow: View {
             .joined(separator: " · ")
     }
 
+    /// "Hacker News “Who is hiring” · 3 hours ago"
+    private var seen: String {
+        [sourceName, match.firstSeen.formatted(.relative(presentation: .named))]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
     var body: some View {
-        Button(action: open) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Button {
+                model.setRead(match, isRead: !match.isRead)
+            } label: {
                 Circle()
                     .fill(match.isRead ? Color.clear : Color.accentColor)
-                    .frame(width: 7, height: 7)
+                    .stroke(isHovered && match.isRead ? Color.secondary : .clear, lineWidth: 1)
+                    .frame(width: 8, height: 8)
+                    .padding(3)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .help(match.isRead ? "Mark as Unread" : "Mark as Read")
+
+            Button(action: open) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(match.posting.title)
                         .fontWeight(match.isRead ? .regular : .semibold)
@@ -149,17 +187,36 @@ private struct MatchRow: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
+                    Text(seen)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
-            .padding(.vertical, 4)
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isHovered ? Color.primary.opacity(0.08) : .clear, in: .rect(cornerRadius: 6))
-            .contentShape(.rect)
+            .buttonStyle(.plain)
+            .help(match.posting.url.absoluteString)
+
+            Button {
+                model.hide(match)
+            } label: {
+                Image(systemName: "eye.slash")
+            }
+            .buttonStyle(.borderless)
+            .help("Hide this Match")
+            .opacity(isHovered ? 1 : 0)
         }
-        .buttonStyle(.plain)
+        .padding(.vertical, 4)
+        .padding(.horizontal, 6)
+        .background(isHovered ? Color.primary.opacity(0.08) : .clear, in: .rect(cornerRadius: 6))
         .onHover { isHovered = $0 }
-        .help(match.posting.url.absoluteString)
+        .contextMenu {
+            Button("Open", action: open)
+            Button(match.isRead ? "Mark as Unread" : "Mark as Read") { model.setRead(match, isRead: !match.isRead) }
+            Divider()
+            Button("Hide") { model.hide(match) }
+        }
     }
 }
 

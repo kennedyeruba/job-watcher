@@ -132,9 +132,34 @@ public actor Watcher {
 
     // MARK: Matches
 
-    /// Every remembered Match, open or closed, newest first.
-    public func matches() async throws -> [Match] {
-        try await exclusively { try await loadState().matches() }
+    /// Every remembered Match, open or closed, newest first, leaving out Hidden Matches;
+    /// from one Source when `sourceID` is given (spec stories 54–55).
+    public func matches(of sourceID: SourceID? = nil) async throws -> [Match] {
+        try await exclusively { try await loadState().matches(of: sourceID) }
+    }
+
+    /// How many Matches in the list are Unread, for the menu-bar icon (spec story 53).
+    public func unreadCount() async throws -> Int {
+        try await exclusively { try await loadState().unreadCount }
+    }
+
+    /// Marks Matches Read, as opening one does (spec stories 56–57).
+    public func markRead(_ ids: Set<PostingIdentity>) async throws {
+        try await changeState { $0.setRead(ids, isRead: true) }
+    }
+
+    public func markUnread(_ ids: Set<PostingIdentity>) async throws {
+        try await changeState { $0.setRead(ids, isRead: false) }
+    }
+
+    /// Marks every Match in the list Read, from one Source when `sourceID` is given.
+    public func markAllRead(of sourceID: SourceID? = nil) async throws {
+        try await changeState { $0.markAllRead(of: sourceID) }
+    }
+
+    /// Hides a Match from the list (spec story 58).
+    public func hide(_ id: PostingIdentity) async throws {
+        try await changeState { $0.hide(id) }
     }
 
     /// How many Postings each Source lists and how many of its Matches are remembered, for

@@ -55,12 +55,15 @@ public struct PostingRecord: Codable, Sendable, Equatable {
     /// When the Posting disappeared from its Source, making it a Closed Posting; nil while open.
     public var closedAt: Date?
     public var isRead: Bool
+    /// A Hidden Match: the owner dismissed it from the list.
+    public var isHidden: Bool
 
-    public init(posting: Posting, firstSeen: Date, closedAt: Date?, isRead: Bool) {
+    public init(posting: Posting, firstSeen: Date, closedAt: Date?, isRead: Bool, isHidden: Bool = false) {
         self.posting = posting
         self.firstSeen = firstSeen
         self.closedAt = closedAt
         self.isRead = isRead
+        self.isHidden = isHidden
     }
 }
 
